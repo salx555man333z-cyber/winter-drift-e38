@@ -1,0 +1,6 @@
+{
+  "appId": "com.winterdrift.game",
+  "appName": "Winter Drift E38",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
