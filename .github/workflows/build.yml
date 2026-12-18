@@ -2,7 +2,8 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
@@ -36,12 +37,27 @@ jobs:
 
       - name: Generate BMW E38 Night Drift App Icon
         run: |
-          sudo apt-get update && sudo apt-get install -y librsvg2-bin
-          echo '<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#070b17"/><circle cx="120" cy="90" r="5" fill="#fff"/><circle cx="400" cy="110" r="5" fill="#fff"/><path d="M50 360 Q256 320 462 360 L462 462 L50 462 Z" fill="#cbd5e1"/><path d="M95 270 L155 195 L357 195 L417 270 L435 330 L77 330 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="5"/><rect x="218" y="275" width="32" height="26" rx="6" fill="#050811" stroke="#64748b" stroke-width="3"/><rect x="262" y="275" width="32" height="26" rx="6" fill="#050811" stroke="#64748b" stroke-width="3"/><circle cx="130" cy="288" r="16" fill="none" stroke="#ff7b00" stroke-width="6"/><circle cx="168" cy="288" r="16" fill="none" stroke="#ff7b00" stroke-width="6"/><circle cx="344" cy="288" r="16" fill="none" stroke="#ff7b00" stroke-width="6"/><circle cx="382" cy="288" r="16" fill="none" stroke="#ff7b00" stroke-width="6"/><text x="256" y="425" font-family="sans-serif" font-weight="900" font-size="44" fill="#ff7b00" text-anchor="middle">E38 DRIFT</text></svg>' > icon.svg
+          pip install pillow
+          python3 -c "
+          from PIL import Image, ImageDraw
+          img = Image.new('RGBA', (512, 512), (7, 11, 23, 255))
+          d = ImageDraw.Draw(img)
+          d.pieslice((40, 320, 472, 480), 180, 360, fill=(203, 213, 225, 255))
+          d.rectangle((40, 400, 472, 480), fill=(203, 213, 225, 255))
+          d.polygon(((150, 195), (362, 195), (420, 265), (92, 265)), fill=(15, 23, 42, 255), outline=(56, 189, 248, 255))
+          d.rectangle((80, 265, 432, 335), fill=(15, 23, 42, 255), outline=(56, 189, 248, 255), width=4)
+          d.rectangle((218, 275, 250, 305), fill=(5, 8, 17, 255), outline=(148, 163, 184, 255), width=3)
+          d.rectangle((262, 275, 294, 305), fill=(5, 8, 17, 255), outline=(148, 163, 184, 255), width=3)
+          for cx in (128, 166, 346, 384):
+              d.ellipse((cx-16, 274, cx+16, 306), outline=(255, 123, 0, 255), width=6)
+          for sx, sy in ((110, 80), (260, 60), (410, 95), (180, 120), (340, 115)):
+              d.ellipse((sx-4, sy-4, sx+4, sy+4), fill=(255, 255, 255, 220))
+          img.save('icon.png')
+          "
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
             mkdir -p android/app/src/main/res/$dir
-            rsvg-convert -w 192 -h 192 icon.svg -o android/app/src/main/res/$dir/ic_launcher.png
-            rsvg-convert -w 192 -h 192 icon.svg -o android/app/src/main/res/$dir/ic_launcher_round.png
+            cp icon.png android/app/src/main/res/$dir/ic_launcher.png
+            cp icon.png android/app/src/main/res/$dir/ic_launcher_round.png
           done
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
 
