@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Winter Drift E38 v3.1</title>
+<title>Winter Drift E38 v4.0</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   body { background: #070a12; color: #f1f5f9; font-family: 'Segoe UI', Roboto, Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 100vh; overflow: hidden; padding: 8px; }
-  .header { width: 100%; max-width: 500px; display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: linear-gradient(180deg, #182236 0%, #111827 100%); border-radius: 14px; border: 1px solid #2d3b55; gap: 5px; }
+  .header { width: 100%; max-width: 500px; display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: linear-gradient(180deg, #182236 0%, #111827 100%); border-radius: 14px; border: 1px solid #2d3b55; gap: 4px; }
   .title-box { display: flex; flex-direction: column; overflow: hidden; }
   .title { font-size: 13px; font-weight: 800; color: #38bdf8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rank-tag { font-size: 10px; color: #a78bfa; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .header-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
-  .wallet { background: #0f172a; padding: 5px 8px; border-radius: 10px; font-family: Consolas, monospace; font-weight: 800; color: #fbbf24; font-size: 13px; border: 1px solid rgba(251, 191, 36, 0.35); }
-  .btn-snd { background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 6px 8px; border-radius: 10px; font-size: 13px; cursor: pointer; }
-  .btn-garage { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: #fff; border: none; padding: 7px 10px; border-radius: 10px; font-weight: 800; font-size: 12px; cursor: pointer; }
+  .header-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .wallet { background: #0f172a; padding: 5px 7px; border-radius: 10px; font-family: Consolas, monospace; font-weight: 800; color: #fbbf24; font-size: 12px; border: 1px solid rgba(251, 191, 36, 0.35); }
+  .btn-snd { background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 6px 7px; border-radius: 10px; font-size: 13px; cursor: pointer; }
+  .btn-garage { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: #fff; border: none; padding: 7px 9px; border-radius: 10px; font-weight: 800; font-size: 12px; cursor: pointer; }
   .quest-bar { width: 100%; max-width: 500px; background: #111827; border: 1px solid #26334d; border-radius: 12px; padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
   .quest-text { color: #e2e8f0; font-weight: 600; }
   .quest-reward { color: #fbbf24; font-weight: 800; font-family: Consolas, monospace; }
@@ -60,6 +60,7 @@
   </div>
   <div class="header-right">
     <div class="wallet">🪙 <span id="coinsDisplay">0</span></div>
+    <button class="btn-snd" id="camBtn" onclick="toggleCam()">🎥</button>
     <button class="btn-snd" id="radioBtn" onclick="cycleRadio()">🎵</button>
     <button class="btn-snd" id="sndBtn" onclick="toggleSound()">🔇</button>
     <button class="btn-garage" onclick="openGarage()">ГАРАЖ</button>
@@ -111,16 +112,16 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const CARS = [
-  { id: 'bmw', name: 'BMW E38 750i', drive: 'Задний (RWD)', slip: 1.05, price: 0, maxSpeed: 138, accel: 0.35, dashColor: '#ff7b00', wheelStyle: 'classic', badge: 'BMW' },
-  { id: 'vaz2107', name: 'ВАЗ-2107 Жигули', drive: 'Задний (RWD)', slip: 1.15, price: 350, maxSpeed: 148, accel: 0.39, dashColor: '#22c55e', wheelStyle: 'retro', badge: 'LADA' },
-  { id: 'priora', name: 'Lada Priora 1.6', drive: 'Передний (FWD)', slip: 0.92, price: 650, maxSpeed: 160, accel: 0.43, dashColor: '#38bdf8', wheelStyle: 'retro', badge: 'PRIORA' },
-  { id: 'toyota', name: 'Toyota Camry 3.5', drive: 'Передний (FWD)', slip: 0.95, price: 1100, maxSpeed: 174, accel: 0.48, dashColor: '#06b6d4', wheelStyle: 'classic', badge: 'CAMRY' },
-  { id: 'skyline', name: 'Nissan Skyline R34', drive: 'Полный (AWD)', slip: 1.08, price: 1750, maxSpeed: 188, accel: 0.56, dashColor: '#3b82f6', wheelStyle: 'sport', badge: 'GT-R' },
-  { id: 'audi', name: 'Audi RS6 Avant', drive: 'Полный (AWD)', slip: 1.02, price: 2400, maxSpeed: 202, accel: 0.62, dashColor: '#ef4444', wheelStyle: 'sport', badge: 'AUDI' },
-  { id: 'supra', name: 'Toyota Supra A80', drive: 'Задний (RWD)', slip: 1.18, price: 3200, maxSpeed: 215, accel: 0.65, dashColor: '#f97316', wheelStyle: 'sport', badge: 'SUPRA' },
-  { id: 'merc', name: 'Mercedes E63 AMG', drive: 'Полный (4MATIC)', slip: 1.10, price: 4100, maxSpeed: 228, accel: 0.70, dashColor: '#a855f7', wheelStyle: 'sport', badge: 'AMG' },
-  { id: 'm5f90', name: 'BMW M5 F90 Comp', drive: 'Полный (M xDrive)', slip: 1.12, price: 5200, maxSpeed: 242, accel: 0.76, dashColor: '#f43f5e', wheelStyle: 'sport', badge: 'M5 F90' },
-  { id: 'porsche', name: 'Porsche GT3', drive: 'Задний (RWD)', slip: 1.06, price: 6800, maxSpeed: 260, accel: 0.84, dashColor: '#eab308', wheelStyle: 'gt', badge: 'GT3' }
+  { id: 'bmw', name: 'BMW E38 750i', drive: 'Задний (RWD)', slip: 1.05, price: 0, maxSpeed: 138, accel: 0.35, dashColor: '#ff7b00', bodyColor: '#0f172a', spoiler: false, pipes: 4, wheelStyle: 'classic', badge: 'BMW' },
+  { id: 'vaz2107', name: 'ВАЗ-2107 Жигули', drive: 'Задний (RWD)', slip: 1.15, price: 350, maxSpeed: 148, accel: 0.39, dashColor: '#22c55e', bodyColor: '#7f1d1d', spoiler: false, pipes: 1, wheelStyle: 'retro', badge: 'LADA' },
+  { id: 'priora', name: 'Lada Priora 1.6', drive: 'Передний (FWD)', slip: 0.92, price: 650, maxSpeed: 160, accel: 0.43, dashColor: '#38bdf8', bodyColor: '#f8fafc', spoiler: false, pipes: 1, wheelStyle: 'retro', badge: 'PRIORA' },
+  { id: 'toyota', name: 'Toyota Camry 3.5', drive: 'Передний (FWD)', slip: 0.95, price: 1100, maxSpeed: 174, accel: 0.48, dashColor: '#06b6d4', bodyColor: '#1e293b', spoiler: false, pipes: 2, wheelStyle: 'classic', badge: 'CAMRY' },
+  { id: 'skyline', name: 'Nissan Skyline R34', drive: 'Полный (AWD)', slip: 1.08, price: 1750, maxSpeed: 188, accel: 0.56, dashColor: '#3b82f6', bodyColor: '#1d4ed8', spoiler: true, pipes: 2, wheelStyle: 'sport', badge: 'GT-R' },
+  { id: 'audi', name: 'Audi RS6 Avant', drive: 'Полный (AWD)', slip: 1.02, price: 2400, maxSpeed: 202, accel: 0.62, dashColor: '#ef4444', bodyColor: '#334155', spoiler: false, pipes: 2, wheelStyle: 'sport', badge: 'AUDI' },
+  { id: 'supra', name: 'Toyota Supra A80', drive: 'Задний (RWD)', slip: 1.18, price: 3200, maxSpeed: 215, accel: 0.65, dashColor: '#f97316', bodyColor: '#ea580c', spoiler: true, pipes: 2, wheelStyle: 'sport', badge: 'SUPRA' },
+  { id: 'merc', name: 'Mercedes E63 AMG', drive: 'Полный (4MATIC)', slip: 1.10, price: 4100, maxSpeed: 228, accel: 0.70, dashColor: '#a855f7', bodyColor: '#090d16', spoiler: false, pipes: 4, wheelStyle: 'sport', badge: 'AMG' },
+  { id: 'm5f90', name: 'BMW M5 F90 Comp', drive: 'Полный (M xDrive)', slip: 1.12, price: 5200, maxSpeed: 242, accel: 0.76, dashColor: '#f43f5e', bodyColor: '#1e1b4b', spoiler: false, pipes: 4, wheelStyle: 'sport', badge: 'M5 F90' },
+  { id: 'porsche', name: 'Porsche GT3', drive: 'Задний (RWD)', slip: 1.06, price: 6800, maxSpeed: 260, accel: 0.84, dashColor: '#eab308', bodyColor: '#eab308', spoiler: true, pipes: 2, wheelStyle: 'gt', badge: 'GT3' }
 ];
 const QUESTS = [
   { type: 'score', target: 2500, reward: 100, text: 'Набрать 2500 очков за заезд' },
@@ -135,13 +136,12 @@ const RANKS = [
   { xp: 20000, name: 'Уличный дрифтер' }, { xp: 60000, name: 'Мастер серпантина' },
   { xp: 150000, name: 'Король зимнего дрифта' }
 ];
-let coins = parseInt(localStorage.getItem('wd_coins') || '0', 10);
-let totalXp = parseInt(localStorage.getItem('wd_xp') || '0', 10);
-let unlocked = JSON.parse(localStorage.getItem('wd_unlocked') || '["bmw"]');
-let currentCarId = localStorage.getItem('wd_car') || 'bmw';
-let maxDistKm = parseFloat(localStorage.getItem('wd_max_km') || '0');
+let coins = parseInt(localStorage.getItem('wd_coins') || '0', 10), totalXp = parseInt(localStorage.getItem('wd_xp') || '0', 10);
+let unlocked = JSON.parse(localStorage.getItem('wd_unlocked') || '["bmw"]'), currentCarId = localStorage.getItem('wd_car') || 'bmw';
+let maxDistKm = parseFloat(localStorage.getItem('wd_max_km') || '0'), questIdx = parseInt(localStorage.getItem('wd_quest') || '0', 10);
 let tuning = JSON.parse(localStorage.getItem('wd_tuning') || '{"engine":0,"angle":0,"smoke":"241,245,249","tint":0}');
-let questIdx = parseInt(localStorage.getItem('wd_quest') || '0', 10);
+let thirdPerson = false;
+function toggleCam() { thirdPerson = !thirdPerson; document.getElementById('camBtn').textContent = thirdPerson ? '🚗' : '🎥'; }
 let audioCtx = null, engineOsc = null, engineSub = null, engineGain = null, skidNoise = null, skidGain = null, soundOn = false;
 let radioMode = 0, radioTimer = null, radioStep = 0;
 const RADIO_NAMES = ['RADIO OFF', 'PHONK FM', 'SYNTH 84'];
@@ -189,8 +189,7 @@ function playBeatStep() {
   gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
   osc.connect(flt); flt.connect(gain); gain.connect(audioCtx.destination);
   osc.start(now); osc.stop(now + 0.2); radioStep++;
-}
-function getRankName() {
+}function getRankName() {
   let r = RANKS[0].name;
   for (let i = 0; i < RANKS.length; i++) if (totalXp >= RANKS[i].xp) r = RANKS[i].name;
   return r;
@@ -215,15 +214,15 @@ const keys = {};
 window.addEventListener('keydown', e => { keys[e.key] = true; });
 window.addEventListener('keyup', e => { keys[e.key] = false; });
 function generateNextSegment() {
-  const dirs = [-1.2, -0.9, -0.6, 0, 0.6, 0.9, 1.2];
+  const dirs = [-1.25, -0.95, -0.6, 0, 0.6, 0.95, 1.25];
   const pick = dirs[Math.floor(Math.random() * dirs.length)];
-  targetCurve = pick; nextTurnSign = pick < -0.2 ? -1 : (pick > 0.2 ? 1 : 0); isSharpTurn = Math.abs(pick) >= 0.9;
-  segmentTimer = 120 + Math.floor(Math.random() * 100);
+  targetCurve = pick; nextTurnSign = pick < -0.2 ? -1 : (pick > 0.2 ? 1 : 0); isSharpTurn = Math.abs(pick) >= 0.95;
+  segmentTimer = modeSelect.value === 'chase' ? (95 + Math.floor(Math.random() * 80)) : (120 + Math.floor(Math.random() * 100));
 }
 function resetGame() {
   const car = getCar();
   speed = 45; carX = 0; driftAngle = 0; roadCurve = 0; targetCurve = 0; isSharpTurn = false; score = 0; pendingCoins = 0; crashed = false; crashAnim = 0; snowParticles = []; driftSmoke = []; runKm = 0;
-  chaseTimer = modeSelect.value === 'chase' ? 1500 : 0; chaseWonTimer = 0;
+  chaseTimer = modeSelect.value === 'chase' ? 2100 : 0; chaseWonTimer = 0;
   slider.value = 0; document.getElementById('steerPct').textContent = '0%'; document.getElementById('crashOverlay').classList.remove('active'); document.getElementById('carTitle').textContent = car.name;
   generateNextSegment(); saveProgress();
 }
@@ -253,31 +252,37 @@ function update() {
   if (keys['ArrowLeft'] || keys['a'] || keys['A']) { steerVal = Math.max(-100, steerVal - 6); slider.value = steerVal; }
   else if (keys['ArrowRight'] || keys['d'] || keys['D']) { steerVal = Math.min(100, steerVal + 6); slider.value = steerVal; }
   document.getElementById('steerPct').textContent = Math.round(steerVal) + '%';
-  const car = getCar(), isDriftMode = modeSelect.value !== 'sport', steerNorm = steerVal / 100;
-  const maxSpd = car.maxSpeed + (tuning.engine * 12), maxAllowedAngle = 58 + (tuning.angle * 4);
+  const car = getCar(), isDriftMode = modeSelect.value !== 'sport', isChase = modeSelect.value === 'chase', steerNorm = steerVal / 100;
+  const maxSpd = car.maxSpeed + (tuning.engine * 12) + (isChase ? 18 : 0), maxAllowedAngle = 58 + (tuning.angle * 4);
   const targetSpd = maxSpd * (isDriftMode ? 0.94 : 1.0) - Math.abs(driftAngle) * 0.35;
   speed = Math.max(35, speed + (targetSpd - speed) * 0.025 * (car.accel * 2.4));
   distance += speed * 0.12; runKm += (speed / 3600) * 0.022;
   if (runKm > maxDistKm) maxDistKm = runKm;
   if (--segmentTimer <= 0) generateNextSegment();
-  roadCurve += (targetCurve - roadCurve) * 0.02;
-  const targetAngle = (steerNorm * (38 + tuning.angle * 2) * car.slip * (isDriftMode ? 1.35 : 0.75)) - (roadCurve * 13);
+  roadCurve += (targetCurve - roadCurve) * (isChase ? 0.024 : 0.02);
+  const chaseSlip = isChase ? 1.12 : 1.0;
+  const targetAngle = (steerNorm * (38 + tuning.angle * 2) * car.slip * chaseSlip * (isDriftMode ? 1.35 : 0.75)) - (roadCurve * 14);
   driftAngle += (targetAngle - driftAngle) * 0.08;
-  carX += (steerNorm * 0.022) + (driftAngle * 0.00042) - (roadCurve * (speed / 150) * 0.016);
-  if (Math.abs(carX) > 1.38) { triggerCrash('ВЫЛЕТ В СУГРОБ!'); return; }
+  carX += (steerNorm * 0.022) + (driftAngle * 0.00045) - (roadCurve * (speed / 145) * 0.017);
+  const maxRoadX = isChase ? 1.22 : 1.38;
+  if (Math.abs(carX) > maxRoadX) { triggerCrash(isChase ? 'ЗАДЕРЖАН ПОЛИЦИЕЙ НА ОБОЧИНЕ!' : 'ВЫЛЕТ В СУГРОБ!'); return; }
   if (Math.abs(driftAngle) > maxAllowedAngle) { triggerCrash('РАЗВОРОТ НА ТРАССЕ!'); return; }
-  if (modeSelect.value === 'chase' && chaseTimer > 0) {
+  if (isChase && chaseTimer > 0) {
     chaseTimer--;
-    if (chaseTimer <= 0) { coins += 250; chaseWonTimer = 150; chaseTimer = 1500; saveProgress(); }
+    if (chaseTimer <= 0) { coins += 350; chaseWonTimer = 150; chaseTimer = 2100; saveProgress(); }
   }
   const absAngle = Math.abs(driftAngle), angleEl = document.getElementById('angleVal');
-  const locMult = locSelect.value === 'blizzard' ? 1.5 : 1.0;
+  const locMult = (locSelect.value === 'blizzard' ? 1.5 : 1.0) * (isChase ? 1.35 : 1.0);
   if (absAngle >= 16 && speed > 60) {
     angleEl.classList.add('drift-active');
     const pts = Math.round((absAngle - 14) * (speed / 70));
     score += pts; totalXp += pts;
     pendingCoins += (absAngle - 15) * 0.007 * locMult;
-    if (Math.random() < 0.65) driftSmoke.push({ x: 140 + Math.random() * 360, y: 265 + Math.random() * 20, vx: -driftAngle * 0.12 + (Math.random() - 0.5) * 2, vy: -1.5 - Math.random() * 2, r: 8 + Math.random() * 10, a: 0.45 });
+    if (Math.random() < 0.75) {
+      const smokeX = thirdPerson ? 320 + (Math.random() - 0.5) * 140 : 140 + Math.random() * 360;
+      const smokeY = thirdPerson ? 345 : 265 + Math.random() * 20;
+      driftSmoke.push({ x: smokeX, y: smokeY, vx: -driftAngle * 0.14 + (Math.random() - 0.5) * 2, vy: -1.4 - Math.random() * 1.8, r: 9 + Math.random() * 10, a: 0.5 });
+    }
   } else {
     angleEl.classList.remove('drift-active');
     if (pendingCoins >= 1) { coins += Math.floor(pendingCoins); pendingCoins = 0; saveProgress(); }
@@ -295,6 +300,45 @@ function update() {
   document.getElementById('angleVal').textContent = absAngle.toFixed(1) + '°';
   document.getElementById('distVal').textContent = runKm.toFixed(1) + '/' + maxDistKm.toFixed(1) + 'км';
   document.getElementById('scoreVal').textContent = score + (pendingCoins >= 1 ? ' (+' + Math.floor(pendingCoins) + '🪙)' : '');
+}
+function drawThirdPersonCar(car, isChase) {
+  ctx.save();
+  ctx.translate(320, 315);
+  ctx.rotate((driftAngle * 0.012) + (crashed ? crashAnim * 0.8 : 0));
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)'; ctx.beginPath(); ctx.ellipse(0, 32, 92, 16, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#090d16';
+  ctx.beginPath(); ctx.roundRect(-84, 8, 22, 28, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(62, 8, 22, 28, 5); ctx.fill();
+  ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-78, 12, 156, 18, 6); ctx.fill();
+  ctx.fillStyle = '#cbd5e1';
+  if (car.pipes === 4) [-62, -48, 48, 62].forEach(px => { ctx.beginPath(); ctx.arc(px, 24, 4.5, 0, Math.PI * 2); ctx.fill(); });
+  else if (car.pipes === 2) [-56, 56].forEach(px => { ctx.beginPath(); ctx.arc(px, 24, 5.5, 0, Math.PI * 2); ctx.fill(); });
+  else { ctx.beginPath(); ctx.arc(-54, 24, 5.5, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = car.bodyColor; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-80, 14); ctx.lineTo(-74, -14); ctx.lineTo(74, -14); ctx.lineTo(80, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-62, -14); ctx.lineTo(-46, -44); ctx.lineTo(46, -44); ctx.lineTo(62, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = tuning.tint > 0 ? '#020617' : '#1e293b';
+  ctx.beginPath(); ctx.moveTo(-52, -16); ctx.lineTo(-40, -40); ctx.lineTo(40, -40); ctx.lineTo(52, -16); ctx.closePath(); ctx.fill();
+  if (isChase && !crashed) {
+    const redFlash = Math.floor(Date.now() / 150) % 2 === 0;
+    ctx.fillStyle = redFlash ? 'rgba(239, 68, 68, 0.55)' : 'rgba(59, 130, 246, 0.55)'; ctx.beginPath(); ctx.ellipse(-24, -44, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = redFlash ? 'rgba(59, 130, 246, 0.55)' : 'rgba(239, 68, 68, 0.55)'; ctx.beginPath(); ctx.ellipse(24, -44, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  if (car.spoiler) {
+    ctx.fillStyle = '#090d16'; ctx.fillRect(-52, -24, 6, 12); ctx.fillRect(46, -24, 6, 12);
+    ctx.beginPath(); ctx.roundRect(-68, -28, 136, 6, 3); ctx.fill();
+  }
+  ctx.fillStyle = '#ef4444';
+  if (car.id === 'skyline') [-58, -42, 42, 58].forEach(lx => { ctx.beginPath(); ctx.arc(lx, -1, 6.5, 0, Math.PI * 2); ctx.fill(); });
+  else if (car.id === 'bmw' || car.id === 'm5f90') {
+    ctx.beginPath(); ctx.roundRect(-72, -6, 26, 10, 3); ctx.fill(); ctx.beginPath(); ctx.roundRect(46, -6, 26, 10, 3); ctx.fill();
+    ctx.fillStyle = '#fca5a5'; ctx.fillRect(-68, -3, 18, 3); ctx.fillRect(50, -3, 18, 3);
+  } else {
+    ctx.beginPath(); ctx.roundRect(-70, -5, 24, 9, 3); ctx.fill(); ctx.beginPath(); ctx.roundRect(46, -5, 24, 9, 3); ctx.fill();
+  }
+  ctx.fillStyle = '#f8fafc'; ctx.fillRect(-22, -2, 44, 11);
+  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 8px Consolas, monospace'; ctx.textAlign = 'center'; ctx.fillText(car.badge, 0, 6);
+  ctx.restore();
 }
 function draw() {
   const car = getCar(), loc = locSelect.value, isChase = modeSelect.value === 'chase';
@@ -316,11 +360,11 @@ function draw() {
   if (loc === 'dawn') { snowGrad.addColorStop(0, '#fbcfe8'); snowGrad.addColorStop(1, '#f8fafc'); }
   else { snowGrad.addColorStop(0, '#94a3b8'); snowGrad.addColorStop(0.4, '#cbd5e1'); snowGrad.addColorStop(1, '#e2e8f0'); }
   ctx.fillStyle = snowGrad; ctx.fillRect(0, 170, 640, 230);
-  const segments = 30;
-  let prevX = 320 + (carX * -145), prevY = 335, prevW = 355;
+  const segments = 30, roadScale = isChase ? 0.85 : 1.0;
+  let prevX = 320 + (carX * -145), prevY = 395, prevW = 375 * roadScale;
   const topX = 320 + (roadCurve * 215) + (carX * -110) + (driftAngle * -1.6);
   for (let i = 1; i <= segments; i++) {
-    const t = i * 0.033333, ease = t * t, y = 335 + (t * -165), w = 355 + (t * -305), curveShift = roadCurve * 215 * ease;
+    const t = i * 0.033333, ease = t * t, y = 395 + (t * -225), w = (375 + (t * -325)) * roadScale, curveShift = roadCurve * 215 * ease;
     const x = 320 + (carX * -145 * (1 + t * -0.25)) + (driftAngle * -1.6 * t) + curveShift;
     ctx.fillStyle = (Math.floor(i + distance * 0.15) % 2 === 0) ? '#182234' : '#212f45';
     ctx.beginPath(); ctx.moveTo(prevX - prevW, prevY); ctx.lineTo(prevX + prevW, prevY); ctx.lineTo(x + w, y); ctx.lineTo(x - w, y); ctx.closePath(); ctx.fill();
@@ -340,6 +384,7 @@ function draw() {
     ctx.fillStyle = beamGrad; ctx.beginPath(); ctx.moveTo(140, 290); ctx.lineTo(500, 290); ctx.lineTo(topX + 120, 185); ctx.lineTo(topX - 120, 185); ctx.closePath(); ctx.fill();
   }
   driftSmoke.forEach(s => { ctx.fillStyle = 'rgba(' + tuning.smoke + ', ' + s.a + ')'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); });
+  if (thirdPerson) drawThirdPersonCar(car, isChase);
   if (nextTurnSign !== 0 && !crashed) {
     const signX = nextTurnSign < 0 ? topX - 85 : topX + 85;
     ctx.fillStyle = isSharpTurn ? '#ef4444' : '#fbbf24'; ctx.beginPath(); ctx.moveTo(signX, 126); ctx.lineTo(signX - 17, 156); ctx.lineTo(signX + 17, 156); ctx.closePath(); ctx.fill();
@@ -354,30 +399,30 @@ function draw() {
     ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
   }
   if (loc === 'blizzard') { ctx.fillStyle = 'rgba(203, 213, 225, 0.25)'; ctx.fillRect(0, 0, 640, 290); }
-  if (tuning.tint > 0) { ctx.fillStyle = 'rgba(5, 8, 17, ' + (tuning.tint * 0.28) + ')'; ctx.fillRect(0, 0, 640, 52 + tuning.tint * 14); }
-  const wiperSwing = Math.sin(Date.now() / (loc === 'blizzard' ? 240 : 520)) * 0.65;
-  ctx.save(); ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-  [180, 410].forEach(wx => { ctx.save(); ctx.translate(wx, 275); ctx.rotate(-0.45 + wiperSwing); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-15, -135); ctx.stroke(); ctx.restore(); });
-  ctx.restore();
-  const treeAngle = Math.sin(Date.now() / 180) * 0.08 + (driftAngle * 0.014);
-  ctx.save(); ctx.translate(320, 46); ctx.rotate(treeAngle);
-  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 14); ctx.stroke();
-  ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(-11, 28); ctx.lineTo(-5, 28); ctx.lineTo(-14, 42); ctx.lineTo(14, 42); ctx.lineTo(5, 28); ctx.lineTo(11, 28); ctx.closePath(); ctx.fill();
-  ctx.restore();
-  ctx.save();
-  ctx.fillStyle = '#090d16'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.roundRect(235, 8, 170, 38, 10); ctx.fill(); ctx.stroke();
-  ctx.clip();
-  ctx.fillStyle = '#1e293b'; ctx.fillRect(235, 24, 170, 22);
-  ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.moveTo(295, 24); ctx.lineTo(345, 24); ctx.lineTo(385, 46); ctx.lineTo(255, 46); ctx.fill();
-  if (isChase && !crashed) {
-    const px = 320 + Math.sin(Date.now() / 350) * 28 - (driftAngle * 0.35);
-    ctx.fillStyle = '#0f172a'; ctx.fillRect(px - 18, 28, 36, 14);
-    const sirenRed = Math.floor(Date.now() / 160) % 2 === 0;
-    ctx.fillStyle = sirenRed ? '#ef4444' : '#3b82f6'; ctx.beginPath(); ctx.arc(px - 7, 26, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = sirenRed ? '#3b82f6' : '#ef4444'; ctx.beginPath(); ctx.arc(px + 7, 26, 4, 0, Math.PI * 2); ctx.fill();
+  if (!thirdPerson) {
+    if (tuning.tint > 0) { ctx.fillStyle = 'rgba(5, 8, 17, ' + (tuning.tint * 0.28) + ')'; ctx.fillRect(0, 0, 640, 52 + tuning.tint * 14); }
+    const wiperSwing = Math.sin(Date.now() / (loc === 'blizzard' ? 240 : 520)) * 0.65;
+    ctx.save(); ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    [180, 410].forEach(wx => { ctx.save(); ctx.translate(wx, 275); ctx.rotate(-0.45 + wiperSwing); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-15, -135); ctx.stroke(); ctx.restore(); });
+    ctx.restore();
+    const treeAngle = Math.sin(Date.now() / 180) * 0.08 + (driftAngle * 0.014);
+    ctx.save(); ctx.translate(320, 46); ctx.rotate(treeAngle);
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 14); ctx.stroke();
+    ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(-11, 28); ctx.lineTo(-5, 28); ctx.lineTo(-14, 42); ctx.lineTo(14, 42); ctx.lineTo(5, 28); ctx.lineTo(11, 28); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.fillStyle = '#090d16'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(235, 8, 170, 38, 10); ctx.fill(); ctx.stroke(); ctx.clip();
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(235, 24, 170, 22);
+    ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.moveTo(295, 24); ctx.lineTo(345, 24); ctx.lineTo(385, 46); ctx.lineTo(255, 46); ctx.fill();
+    if (isChase && !crashed) {
+      const px = 320 + Math.sin(Date.now() / 350) * 28 - (driftAngle * 0.35);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(px - 18, 28, 36, 14);
+      const sirenRed = Math.floor(Date.now() / 160) % 2 === 0;
+      ctx.fillStyle = sirenRed ? '#ef4444' : '#3b82f6'; ctx.beginPath(); ctx.arc(px - 7, 26, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = sirenRed ? '#3b82f6' : '#ef4444'; ctx.beginPath(); ctx.arc(px + 7, 26, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
   }
-  ctx.restore();
   if (crashed) { ctx.fillStyle = '#ffffff'; snowParticles.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }); }
   if (!crashed) {
     const blink = Math.floor(Date.now() / 220) % 2 === 0; ctx.textAlign = 'center';
@@ -386,8 +431,8 @@ function draw() {
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('🏆 ЗАДАНИЕ ВЫПОЛНЕНО! +' + lastQuestReward + ' 🪙', 320, 72);
     } else if (chaseWonTimer > 0) {
       ctx.fillStyle = 'rgba(37, 99, 235, 0.94)'; ctx.beginPath(); ctx.roundRect(140, 52, 360, 30, 8); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('🚨 УШЁЛ ОТ ПОГОНИ! +250 🪙', 320, 72);
-    } else if (Math.abs(carX) > 1.05 || Math.abs(driftAngle) > 48) {
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('🚨 УШЁЛ ОТ ПОГОНИ! +350 🪙', 320, 72);
+    } else if (Math.abs(carX) > (isChase ? 0.92 : 1.05) || Math.abs(driftAngle) > 48) {
       if (blink) { ctx.fillStyle = 'rgba(220, 38, 38, 0.92)'; ctx.beginPath(); ctx.roundRect(130, 52, 380, 30, 8); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('⚠️ ОПАСНОСТЬ! КРАЙ ТРАССЫ / ОБРЫВ!', 320, 72); }
     } else if (isChase) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.85)'; ctx.beginPath(); ctx.roundRect(190, 52, 260, 26, 8); ctx.fill();
@@ -396,37 +441,33 @@ function draw() {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.85)'; ctx.beginPath(); ctx.roundRect(210, 52, 220, 26, 8); ctx.fill(); ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('🔥 ДРИФТ! +' + Math.floor(pendingCoins) + ' 🪙 в банке', 320, 69);
     }
   }
-  const dashGrad = ctx.createLinearGradient(0, 250, 0, 400);
-  dashGrad.addColorStop(0, car.wheelStyle === 'retro' ? '#1e293b' : '#0f172a'); dashGrad.addColorStop(1, '#050811');
-  ctx.fillStyle = dashGrad; ctx.beginPath(); ctx.moveTo(0, 400); ctx.lineTo(0, 285); ctx.quadraticCurveTo(210, 242, 430, 275); ctx.lineTo(640, 295); ctx.lineTo(640, 400); ctx.fill();
-  ctx.strokeStyle = car.dashColor; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#090d16'; ctx.strokeStyle = car.dashColor; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(355, 288, 225, 68, 10); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = car.dashColor; ctx.font = 'bold 11px Consolas, monospace'; ctx.textAlign = 'left';
-  ctx.fillText(car.badge + ' • ' + RADIO_NAMES[radioMode], 370, 308);
-  if (radioMode > 0) {
-    for (let b = 0; b < 6; b++) {
-      const bh = 4 + Math.abs(Math.sin(Date.now() / 110 + b * 1.4)) * 12;
-      ctx.fillRect(515 + b * 9, 312 - bh, 5, bh);
-    }
+  if (!thirdPerson) {
+    const dashGrad = ctx.createLinearGradient(0, 250, 0, 400);
+    dashGrad.addColorStop(0, car.wheelStyle === 'retro' ? '#1e293b' : '#0f172a'); dashGrad.addColorStop(1, '#050811');
+    ctx.fillStyle = dashGrad; ctx.beginPath(); ctx.moveTo(0, 400); ctx.lineTo(0, 285); ctx.quadraticCurveTo(210, 242, 430, 275); ctx.lineTo(640, 295); ctx.lineTo(640, 400); ctx.fill();
+    ctx.strokeStyle = car.dashColor; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#090d16'; ctx.strokeStyle = car.dashColor; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(355, 288, 225, 68, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = car.dashColor; ctx.font = 'bold 11px Consolas, monospace'; ctx.textAlign = 'left';
+    ctx.fillText(car.badge + ' • ' + RADIO_NAMES[radioMode], 370, 308);
+    if (radioMode > 0) for (let b = 0; b < 6; b++) { const bh = 4 + Math.abs(Math.sin(Date.now() / 110 + b * 1.4)) * 12; ctx.fillRect(515 + b * 9, 312 - bh, 5, bh); }
+    ctx.font = '800 22px Consolas, monospace'; ctx.fillText(score.toString(), 370, 340);
+    ctx.strokeStyle = car.dashColor; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(175, 325, 34, Math.PI * 0.8, Math.PI * 2.2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(255, 325, 34, Math.PI * 0.8, Math.PI * 2.2); ctx.stroke();
+    const spdAng = Math.PI * 0.8 + (speed / 280) * Math.PI * 1.4;
+    ctx.beginPath(); ctx.moveTo(175, 325); ctx.lineTo(175 + Math.cos(spdAng) * 26, 325 + Math.sin(spdAng) * 26); ctx.stroke();
+    const rpmAng = Math.PI * 0.8 + (Math.min(1, (speed % 65) / 65 + Math.abs(driftAngle) * 0.01)) * Math.PI * 1.4;
+    ctx.beginPath(); ctx.moveTo(255, 325); ctx.lineTo(255 + Math.cos(rpmAng) * 26, 325 + Math.sin(rpmAng) * 26); ctx.stroke();
+    ctx.save(); ctx.translate(215, 345); ctx.rotate((parseFloat(slider.value) / 100) * 1.45 + (crashed ? crashAnim * 2 : 0));
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = car.wheelStyle === 'retro' ? 11 : 16; ctx.beginPath(); ctx.arc(0, 0, 76, 0, Math.PI * 2); ctx.stroke();
+    if (car.wheelStyle === 'sport' || car.wheelStyle === 'gt') { ctx.strokeStyle = car.dashColor; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 76, -Math.PI * 0.56, -Math.PI * 0.44); ctx.stroke(); }
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = car.wheelStyle === 'retro' ? 8 : 13;
+    ctx.beginPath(); ctx.moveTo(-70, 0); ctx.lineTo(70, 0); if (car.wheelStyle !== 'gt') { ctx.moveTo(0, 0); ctx.lineTo(0, 72); } ctx.stroke();
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = car.dashColor; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(car.badge, 0, 3);
+    ctx.restore();
   }
-  ctx.font = '800 22px Consolas, monospace'; ctx.fillText(score.toString(), 370, 340);
-  ctx.strokeStyle = car.dashColor; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(175, 325, 34, Math.PI * 0.8, Math.PI * 2.2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(255, 325, 34, Math.PI * 0.8, Math.PI * 2.2); ctx.stroke();
-  const spdAng = Math.PI * 0.8 + (speed / 280) * Math.PI * 1.4;
-  ctx.beginPath(); ctx.moveTo(175, 325); ctx.lineTo(175 + Math.cos(spdAng) * 26, 325 + Math.sin(spdAng) * 26); ctx.stroke();
-  const rpmAng = Math.PI * 0.8 + (Math.min(1, (speed % 65) / 65 + Math.abs(driftAngle) * 0.01)) * Math.PI * 1.4;
-  ctx.beginPath(); ctx.moveTo(255, 325); ctx.lineTo(255 + Math.cos(rpmAng) * 26, 325 + Math.sin(rpmAng) * 26); ctx.stroke();
-  ctx.save(); ctx.translate(215, 345); ctx.rotate((parseFloat(slider.value) / 100) * 1.45 + (crashed ? crashAnim * 2 : 0));
-  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = car.wheelStyle === 'retro' ? 11 : 16; ctx.beginPath(); ctx.arc(0, 0, 76, 0, Math.PI * 2); ctx.stroke();
-  if (car.wheelStyle === 'sport' || car.wheelStyle === 'gt') {
-    ctx.strokeStyle = car.dashColor; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 76, -Math.PI * 0.56, -Math.PI * 0.44); ctx.stroke();
-  }
-  ctx.strokeStyle = '#334155'; ctx.lineWidth = car.wheelStyle === 'retro' ? 8 : 13;
-  ctx.beginPath(); ctx.moveTo(-70, 0); ctx.lineTo(70, 0); if (car.wheelStyle !== 'gt') { ctx.moveTo(0, 0); ctx.lineTo(0, 72); } ctx.stroke();
-  ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = car.dashColor; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(car.badge, 0, 3);
-  ctx.restore(); ctx.restore();
+  ctx.restore();
 }
 function loop() { update(); draw(); requestAnimationFrame(loop); }
 function buyTune(type) {
@@ -436,18 +477,10 @@ function buyTune(type) {
   else alert('Не хватает монет! Нужно ' + cost + ' 🪙');
 }
 function cycleSmoke() {
-  const cols = [
-    { rgb: '241,245,249', name: 'Белый', cost: 0 },
-    { rgb: '56,189,248', name: 'Голубой неон', cost: 400 },
-    { rgb: '239,68,68', name: 'Красный', cost: 400 },
-    { rgb: '250,204,21', name: 'Золотой', cost: 600 }
-  ];
-  const idx = (cols.findIndex(c => c.rgb === tuning.smoke) + 1) % cols.length;
-  const next = cols[idx];
-  if (next.cost === 0 || coins >= next.cost) {
-    if (next.cost > 0) coins -= next.cost;
-    tuning.smoke = next.rgb; tuning.smokeName = next.name; saveProgress(); openGarage();
-  } else alert('Смена цвета дыма на ' + next.name + ' стоит ' + next.cost + ' 🪙');
+  const cols = [{ rgb: '241,245,249', name: 'Белый', cost: 0 }, { rgb: '56,189,248', name: 'Голубой неон', cost: 400 }, { rgb: '239,68,68', name: 'Красный', cost: 400 }, { rgb: '250,204,21', name: 'Золотой', cost: 600 }];
+  const next = cols[(cols.findIndex(c => c.rgb === tuning.smoke) + 1) % cols.length];
+  if (next.cost === 0 || coins >= next.cost) { if (next.cost > 0) coins -= next.cost; tuning.smoke = next.rgb; tuning.smokeName = next.name; saveProgress(); openGarage(); }
+  else alert('Смена цвета дыма на ' + next.name + ' стоит ' + next.cost + ' 🪙');
 }
 function buyTint() {
   if (tuning.tint >= 2) return;
@@ -489,3 +522,4 @@ resetGame(); loop();
 </script>
 </body>
 </html>
+
