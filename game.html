@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Winter Drift E38 v4.0</title>
+<title>Winter Drift E38 v4.1</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   body { background: #070a12; color: #f1f5f9; font-family: 'Segoe UI', Roboto, Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 100vh; overflow: hidden; padding: 8px; }
@@ -189,7 +189,8 @@ function playBeatStep() {
   gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
   osc.connect(flt); flt.connect(gain); gain.connect(audioCtx.destination);
   osc.start(now); osc.stop(now + 0.2); radioStep++;
-}function getRankName() {
+}
+function getRankName() {
   let r = RANKS[0].name;
   for (let i = 0; i < RANKS.length; i++) if (totalXp >= RANKS[i].xp) r = RANKS[i].name;
   return r;
@@ -280,7 +281,7 @@ function update() {
     pendingCoins += (absAngle - 15) * 0.007 * locMult;
     if (Math.random() < 0.75) {
       const smokeX = thirdPerson ? 320 + (Math.random() - 0.5) * 140 : 140 + Math.random() * 360;
-      const smokeY = thirdPerson ? 345 : 265 + Math.random() * 20;
+      const smokeY = thirdPerson ? 330 : 265 + Math.random() * 20;
       driftSmoke.push({ x: smokeX, y: smokeY, vx: -driftAngle * 0.14 + (Math.random() - 0.5) * 2, vy: -1.4 - Math.random() * 1.8, r: 9 + Math.random() * 10, a: 0.5 });
     }
   } else {
@@ -303,7 +304,7 @@ function update() {
 }
 function drawThirdPersonCar(car, isChase) {
   ctx.save();
-  ctx.translate(320, 315);
+  ctx.translate(320, 305);
   ctx.rotate((driftAngle * 0.012) + (crashed ? crashAnim * 0.8 : 0));
   ctx.fillStyle = 'rgba(0, 0, 0, 0.55)'; ctx.beginPath(); ctx.ellipse(0, 32, 92, 16, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#090d16';
@@ -319,11 +320,6 @@ function drawThirdPersonCar(car, isChase) {
   ctx.beginPath(); ctx.moveTo(-62, -14); ctx.lineTo(-46, -44); ctx.lineTo(46, -44); ctx.lineTo(62, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = tuning.tint > 0 ? '#020617' : '#1e293b';
   ctx.beginPath(); ctx.moveTo(-52, -16); ctx.lineTo(-40, -40); ctx.lineTo(40, -40); ctx.lineTo(52, -16); ctx.closePath(); ctx.fill();
-  if (isChase && !crashed) {
-    const redFlash = Math.floor(Date.now() / 150) % 2 === 0;
-    ctx.fillStyle = redFlash ? 'rgba(239, 68, 68, 0.55)' : 'rgba(59, 130, 246, 0.55)'; ctx.beginPath(); ctx.ellipse(-24, -44, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = redFlash ? 'rgba(59, 130, 246, 0.55)' : 'rgba(239, 68, 68, 0.55)'; ctx.beginPath(); ctx.ellipse(24, -44, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
-  }
   if (car.spoiler) {
     ctx.fillStyle = '#090d16'; ctx.fillRect(-52, -24, 6, 12); ctx.fillRect(46, -24, 6, 12);
     ctx.beginPath(); ctx.roundRect(-68, -28, 136, 6, 3); ctx.fill();
@@ -339,6 +335,24 @@ function drawThirdPersonCar(car, isChase) {
   ctx.fillStyle = '#f8fafc'; ctx.fillRect(-22, -2, 44, 11);
   ctx.fillStyle = '#0f172a'; ctx.font = 'bold 8px Consolas, monospace'; ctx.textAlign = 'center'; ctx.fillText(car.badge, 0, 6);
   ctx.restore();
+
+  if (isChase && !crashed) {
+    ctx.save();
+    const px = 320 + Math.sin(Date.now() / 280) * 26 - (driftAngle * 0.55);
+    ctx.translate(px, 376);
+    ctx.rotate(driftAngle * 0.008);
+    ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-64, -18, 128, 34, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f8fafc'; ctx.fillRect(-52, -14, 104, 6);
+    ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.roundRect(-24, -4, 48, 12, 3); ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.ellipse(-44, 2, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(44, 2, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+    const sirenRed = Math.floor(Date.now() / 150) % 2 === 0;
+    ctx.fillStyle = sirenRed ? '#ef4444' : '#3b82f6'; ctx.beginPath(); ctx.roundRect(-34, -25, 32, 7, 3); ctx.fill();
+    ctx.fillStyle = sirenRed ? '#3b82f6' : '#ef4444'; ctx.beginPath(); ctx.roundRect(2, -25, 32, 7, 3); ctx.fill();
+    ctx.restore();
+  }
 }
 function draw() {
   const car = getCar(), loc = locSelect.value, isChase = modeSelect.value === 'chase';
@@ -522,4 +536,3 @@ resetGame(); loop();
 </script>
 </body>
 </html>
-
