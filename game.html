@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Winter Drift E38 v5.0 Online</title>
+<title>Winter Drift v5.2 Online</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   body { background: #070a12; color: #f1f5f9; font-family: 'Segoe UI', Roboto, Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 100vh; overflow: hidden; padding: 8px; }
@@ -63,8 +63,8 @@
 <div class="auth-modal" id="authModal">
   <div class="auth-box">
     <h3 style="color:#38bdf8;font-size:18px;">ПРОФИЛЬ ГОНЩИКА</h3>
-    <p style="font-size:12px;color:#94a3b8;">Введи никнейм и пароль, чтобы попасть в мировой онлайн Топ-5</p>
-    <input type="text" id="authNick" class="auth-input" placeholder="Никнейм (например, Sanya_E38)" maxlength="16">
+    <p style="font-size:12px;color:#94a3b8;">Введи никнейм и пароль, чтобы попасть в мировой онлайн Топ-5 по пробегу</p>
+    <input type="text" id="authNick" class="auth-input" placeholder="Никнейм (например, Sanya_07)" maxlength="16">
     <input type="password" id="authPass" class="auth-input" placeholder="Пароль" maxlength="20">
     <div id="authErr" style="color:#ef4444;font-size:12px;min-height:16px;"></div>
     <button class="btn-primary" onclick="submitAuth()">ВОЙТИ / РЕГИСТРАЦИЯ</button>
@@ -72,7 +72,7 @@
 </div>
 <div class="header">
   <div class="title-box">
-    <div class="title" id="carTitle">BMW E38</div>
+    <div class="title" id="carTitle">ВАЗ-2107 Жигули</div>
     <div class="rank-tag" id="rankTag">Гонщик • Новичок на льду</div>
   </div>
   <div class="header-right">
@@ -98,7 +98,7 @@
 <div class="telemetry">
   <div><div class="stat-label">Скорость</div><div class="stat-val" id="speedVal">0 км/ч</div></div>
   <div><div class="stat-label">Угол заноса</div><div class="stat-val" id="angleVal">0.0°</div></div>
-  <div><div class="stat-label">Пробег / Рекорд</div><div class="stat-val" id="distVal">0.0 / 0.0</div></div>
+  <div><div class="stat-label">Пробег / Рекорд</div><div class="stat-val" id="distVal">0.00 / 0.00</div></div>
   <div><div class="stat-label">Счёт / Банк</div><div class="stat-val" id="scoreVal">0</div></div>
 </div>
 <div class="controls">
@@ -133,20 +133,21 @@
   </div>
 </div>
 <script>
-const FB_URL = 'https://firebasedatabase.app';
+const FB_HOST = 'winter-drift-default-rtdb.europe-west1.firebasedatabase.app';
+const FB_URL = 'https://' + FB_HOST;
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const CARS = [
-  { id: 'bmw', name: 'BMW E38 750i', drive: 'Задний (RWD)', slip: 1.05, price: 0, maxSpeed: 138, accel: 0.35, dashColor: '#ff7b00', bodyColor: '#0f172a', spoiler: false, pipes: 4, wheelStyle: 'classic', badge: 'BMW' },
-  { id: 'vaz2107', name: 'ВАЗ-2107 Жигули', drive: 'Задний (RWD)', slip: 1.15, price: 350, maxSpeed: 148, accel: 0.39, dashColor: '#22c55e', bodyColor: '#7f1d1d', spoiler: false, pipes: 1, wheelStyle: 'retro', badge: 'LADA' },
-  { id: 'priora', name: 'Lada Priora 1.6', drive: 'Передний (FWD)', slip: 0.92, price: 650, maxSpeed: 160, accel: 0.43, dashColor: '#38bdf8', bodyColor: '#f8fafc', spoiler: false, pipes: 1, wheelStyle: 'retro', badge: 'PRIORA' },
-  { id: 'toyota', name: 'Toyota Camry 3.5', drive: 'Передний (FWD)', slip: 0.95, price: 1100, maxSpeed: 174, accel: 0.48, dashColor: '#06b6d4', bodyColor: '#1e293b', spoiler: false, pipes: 2, wheelStyle: 'classic', badge: 'CAMRY' },
-  { id: 'skyline', name: 'Nissan Skyline R34', drive: 'Полный (AWD)', slip: 1.08, price: 1750, maxSpeed: 188, accel: 0.56, dashColor: '#3b82f6', bodyColor: '#1d4ed8', spoiler: true, pipes: 2, wheelStyle: 'sport', badge: 'GT-R' },
-  { id: 'audi', name: 'Audi RS6 Avant', drive: 'Полный (AWD)', slip: 1.02, price: 2400, maxSpeed: 202, accel: 0.62, dashColor: '#ef4444', bodyColor: '#334155', spoiler: false, pipes: 2, wheelStyle: 'sport', badge: 'AUDI' },
-  { id: 'supra', name: 'Toyota Supra A80', drive: 'Задний (RWD)', slip: 1.18, price: 3200, maxSpeed: 215, accel: 0.65, dashColor: '#f97316', bodyColor: '#ea580c', spoiler: true, pipes: 2, wheelStyle: 'sport', badge: 'SUPRA' },
-  { id: 'merc', name: 'Mercedes E63 AMG', drive: 'Полный (4MATIC)', slip: 1.10, price: 4100, maxSpeed: 228, accel: 0.70, dashColor: '#a855f7', bodyColor: '#090d16', spoiler: false, pipes: 4, wheelStyle: 'sport', badge: 'AMG' },
-  { id: 'm5f90', name: 'BMW M5 F90 Comp', drive: 'Полный (M xDrive)', slip: 1.12, price: 5200, maxSpeed: 242, accel: 0.76, dashColor: '#f43f5e', bodyColor: '#1e1b4b', spoiler: false, pipes: 4, wheelStyle: 'sport', badge: 'M5 F90' },
-  { id: 'porsche', name: 'Porsche GT3', drive: 'Задний (RWD)', slip: 1.06, price: 6800, maxSpeed: 260, accel: 0.84, dashColor: '#eab308', bodyColor: '#eab308', spoiler: true, pipes: 2, wheelStyle: 'gt', badge: 'GT3' }
+  { id: 'vaz2107', name: 'ВАЗ-2107 Жигули', drive: 'Задний (RWD)', slip: 1.15, price: 0, maxSpeed: 138, accel: 0.36, dashColor: '#22c55e', bodyColor: '#7f1d1d', spoiler: false, pipes: 1, wheelStyle: 'retro', badge: 'LADA' },
+  { id: 'priora', name: 'Lada Priora 1.6', drive: 'Передний (FWD)', slip: 0.92, price: 1500, maxSpeed: 154, accel: 0.42, dashColor: '#38bdf8', bodyColor: '#f8fafc', spoiler: false, pipes: 1, wheelStyle: 'retro', badge: 'PRIORA' },
+  { id: 'toyota', name: 'Toyota Camry 3.5', drive: 'Передний (FWD)', slip: 0.95, price: 3200, maxSpeed: 170, accel: 0.48, dashColor: '#06b6d4', bodyColor: '#1e293b', spoiler: false, pipes: 2, wheelStyle: 'classic', badge: 'CAMRY' },
+  { id: 'skyline', name: 'Nissan Skyline R34', drive: 'Полный (AWD)', slip: 1.08, price: 5500, maxSpeed: 186, accel: 0.55, dashColor: '#3b82f6', bodyColor: '#1d4ed8', spoiler: true, pipes: 2, wheelStyle: 'sport', badge: 'GT-R' },
+  { id: 'audi', name: 'Audi RS6 Avant', drive: 'Полный (AWD)', slip: 1.02, price: 8500, maxSpeed: 200, accel: 0.61, dashColor: '#ef4444', bodyColor: '#334155', spoiler: false, pipes: 2, wheelStyle: 'sport', badge: 'AUDI' },
+  { id: 'supra', name: 'Toyota Supra A80', drive: 'Задний (RWD)', slip: 1.18, price: 11500, maxSpeed: 212, accel: 0.65, dashColor: '#f97316', bodyColor: '#ea580c', spoiler: true, pipes: 2, wheelStyle: 'sport', badge: 'SUPRA' },
+  { id: 'bmw', name: 'BMW E38 750i V12', drive: 'Задний (RWD)', slip: 1.12, price: 14500, maxSpeed: 222, accel: 0.68, dashColor: '#ff7b00', bodyColor: '#0f172a', spoiler: false, pipes: 4, wheelStyle: 'classic', badge: 'BMW' },
+  { id: 'merc', name: 'Mercedes E63 AMG', drive: 'Полный (4MATIC)', slip: 1.10, price: 17500, maxSpeed: 232, accel: 0.72, dashColor: '#a855f7', bodyColor: '#090d16', spoiler: false, pipes: 4, wheelStyle: 'sport', badge: 'AMG' },
+  { id: 'm5f90', name: 'BMW M5 F90 Comp', drive: 'Полный (M xDrive)', slip: 1.12, price: 22500, maxSpeed: 245, accel: 0.77, dashColor: '#f43f5e', bodyColor: '#1e1b4b', spoiler: false, pipes: 4, wheelStyle: 'sport', badge: 'M5 F90' },
+  { id: 'porsche', name: 'Porsche GT3', drive: 'Задний (RWD)', slip: 1.06, price: 30000, maxSpeed: 262, accel: 0.85, dashColor: '#eab308', bodyColor: '#eab308', spoiler: true, pipes: 2, wheelStyle: 'gt', badge: 'GT3' }
 ];
 const QUESTS = [
   { type: 'score', target: 2500, reward: 100, text: 'Набрать 2500 очков за заезд' },
@@ -163,19 +164,19 @@ const RANKS = [
 ];
 let usersDB = JSON.parse(localStorage.getItem('wd_users_db') || '{}');
 let activeUser = localStorage.getItem('wd_active_user') || '';
-let topRecords = JSON.parse(localStorage.getItem('wd_records') || '[]');
-let coins = 0, totalXp = 0, unlocked = ['bmw'], currentCarId = 'bmw', maxDistKm = 0, questIdx = 0;
+let topRecords = JSON.parse(localStorage.getItem('wd_records_v52') || '[]');
+let coins = 0, totalXp = 0, unlocked = ['vaz2107'], currentCarId = 'vaz2107', maxDistKm = 0, questIdx = 0;
 let tuning = { engine: 0, angle: 0, smoke: '241,245,249', tint: 0, paint: '', paintName: 'Заводской', customSpoiler: false };
-async function pushOnlineScore(user, carName, pts, km) {
+async function pushOnlineRecord(user, carName, kmNum, pts) {
   try {
     const safeKey = user.replace(/[.#$\[\]\/]/g, '_');
     const res = await fetch(FB_URL + '/leaderboard/' + safeKey + '.json');
     const old = await res.json();
-    if (!old || pts > (old.score || 0)) {
+    if (!old || kmNum > (parseFloat(old.km) || 0)) {
       await fetch(FB_URL + '/leaderboard/' + safeKey + '.json', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user: user, car: carName, score: pts, km: km })
+        body: JSON.stringify({ user: user, car: carName, km: parseFloat(kmNum.toFixed(2)), score: pts })
       });
     }
     fetchOnlineTop();
@@ -186,8 +187,8 @@ async function fetchOnlineTop() {
     const res = await fetch(FB_URL + '/leaderboard.json');
     const data = await res.json();
     if (data) {
-      topRecords = Object.values(data).sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 5);
-      localStorage.setItem('wd_records', JSON.stringify(topRecords));
+      topRecords = Object.values(data).sort((a, b) => (parseFloat(b.km) || 0) - (parseFloat(a.km) || 0)).slice(0, 5);
+      localStorage.setItem('wd_records_v52', JSON.stringify(topRecords));
       renderLeaderboard();
     }
   } catch (e) {}
@@ -196,16 +197,19 @@ function renderLeaderboard() {
   const rb = document.getElementById('recordsBox');
   if (!rb) return;
   if (topRecords.length === 0) {
-    rb.innerHTML = '<div style="font-size:12px;color:#94a3b8;">🌍 Мировой Топ-5: пока нет заездов (стань первым!)</div>';
+    rb.innerHTML = '<div style="font-size:12px;color:#94a3b8;">🌍 Мировой Топ-5 (по км): пока нет рекордов</div>';
   } else {
-    rb.innerHTML = '<div style="font-size:12px;font-weight:700;color:#fbbf24;margin-bottom:4px;">🌍 МИРОВОЙ ТОП-5 ИГРОКОВ</div>' +
-      topRecords.map((r, idx) => '<div class="rec-row ' + (r.user === activeUser ? 'me' : '') + '"><span>#' + (idx + 1) + ' ' + r.user + ' (' + r.car + ')</span><span>' + r.score + ' оч.</span></div>').join('');
+    rb.innerHTML = '<div style="font-size:12px;font-weight:700;color:#fbbf24;margin-bottom:4px;">🌍 МИРОВОЙ ТОП-5 (МАКС. КМ)</div>' +
+      topRecords.map((r, idx) => '<div class="rec-row ' + (r.user === activeUser ? 'me' : '') + '"><span>#' + (idx + 1) + ' ' + r.user + ' (' + r.car + ')</span><span>' + parseFloat(r.km || 0).toFixed(2) + ' км</span></div>').join('');
   }
 }
 function loadUserData(nick) {
   const u = usersDB[nick];
-  coins = u.coins || 0; totalXp = u.totalXp || 0; unlocked = u.unlocked || ['bmw'];
-  currentCarId = u.currentCarId || 'bmw'; maxDistKm = u.maxDistKm || 0; questIdx = u.questIdx || 0;
+  coins = u.coins || 0; totalXp = u.totalXp || 0;
+  unlocked = (u.unlocked && u.unlocked.length) ? u.unlocked : ['vaz2107'];
+  if (!unlocked.includes('vaz2107')) unlocked.unshift('vaz2107');
+  currentCarId = (u.currentCarId && unlocked.includes(u.currentCarId)) ? u.currentCarId : 'vaz2107';
+  maxDistKm = u.maxDistKm || 0; questIdx = u.questIdx || 0;
   tuning = Object.assign({ engine: 0, angle: 0, smoke: '241,245,249', tint: 0, paint: '', paintName: 'Заводской', customSpoiler: false }, u.tuning || {});
 }
 function submitAuth() {
@@ -216,7 +220,7 @@ function submitAuth() {
   if (usersDB[nick]) {
     if (usersDB[nick].pass !== pass) { err.textContent = 'Неверный пароль для аккаунта ' + nick + '!'; return; }
   } else {
-    usersDB[nick] = { pass: pass, coins: 0, totalXp: 0, unlocked: ['bmw'], currentCarId: 'bmw', maxDistKm: 0, questIdx: 0, tuning: {} };
+    usersDB[nick] = { pass: pass, coins: 0, totalXp: 0, unlocked: ['vaz2107'], currentCarId: 'vaz2107', maxDistKm: 0, questIdx: 0, tuning: {} };
     localStorage.setItem('wd_users_db', JSON.stringify(usersDB));
   }
   activeUser = nick; localStorage.setItem('wd_active_user', activeUser);
@@ -327,13 +331,13 @@ function checkQuest(absAngle) {
 function triggerCrash(reason) {
   if (crashed) return;
   crashed = true; crashAnim = 1; pendingCoins = 0;
-  if (score > 100 && activeUser) {
-    pushOnlineScore(activeUser, getCar().name, score, runKm.toFixed(2));
+  if (runKm >= 0.05 && activeUser) {
+    pushOnlineRecord(activeUser, getCar().name, runKm, score);
   }
   if (navigator.vibrate) navigator.vibrate([120, 50, 180]);
   if (engineGain && skidGain) { engineGain.gain.value = 0.0001; skidGain.gain.value = 0.0001; }
   document.getElementById('crashReason').textContent = reason || 'ВЫЛЕТ В СУГРОБ!';
-  document.getElementById('crashStats').textContent = 'Счёт: ' + score + ' • Пробег: ' + runKm.toFixed(2) + ' км';
+  document.getElementById('crashStats').textContent = 'Пробег: ' + runKm.toFixed(2) + ' км (Личный рекорд: ' + maxDistKm.toFixed(2) + ' км)';
   for (let i = 0; i < 50; i++) snowParticles.push({ x: 320 + (Math.random() - 0.5) * 320, y: 220 + Math.random() * 80, vx: (Math.random() - 0.5) * 14, vy: -4 - Math.random() * 10, r: 4 + Math.random() * 8 });
   setTimeout(() => document.getElementById('crashOverlay').classList.add('active'), 550);
 }
@@ -391,7 +395,7 @@ function update() {
   driftSmoke = driftSmoke.filter(s => s.a > 0);
   document.getElementById('speedVal').textContent = Math.round(speed) + ' км/ч';
   document.getElementById('angleVal').textContent = absAngle.toFixed(1) + '°';
-  document.getElementById('distVal').textContent = runKm.toFixed(1) + '/' + maxDistKm.toFixed(1) + 'км';
+  document.getElementById('distVal').textContent = runKm.toFixed(2) + '/' + maxDistKm.toFixed(2) + 'км';
   document.getElementById('scoreVal').textContent = score + (pendingCoins >= 1 ? ' (+' + Math.floor(pendingCoins) + '🪙)' : '');
 }
 let prevAbsAngle = 0, flameTimer = 0;
