@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Winter Drift v5.2 Online</title>
+<title>Winter Drift v5.3 Cloud Save</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   body { background: #070a12; color: #f1f5f9; font-family: 'Segoe UI', Roboto, Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 100vh; overflow: hidden; padding: 8px; }
@@ -62,12 +62,12 @@
 <body>
 <div class="auth-modal" id="authModal">
   <div class="auth-box">
-    <h3 style="color:#38bdf8;font-size:18px;">ПРОФИЛЬ ГОНЩИКА</h3>
-    <p style="font-size:12px;color:#94a3b8;">Введи никнейм и пароль, чтобы попасть в мировой онлайн Топ-5 по пробегу</p>
+    <h3 style="color:#38bdf8;font-size:18px;">ОБЛАЧНЫЙ ПРОФИЛЬ</h3>
+    <p style="font-size:12px;color:#94a3b8;">Монеты, машины, тюнинг и рекорды сохраняются в облако на любом телефоне</p>
     <input type="text" id="authNick" class="auth-input" placeholder="Никнейм (например, Sanya_07)" maxlength="16">
     <input type="password" id="authPass" class="auth-input" placeholder="Пароль" maxlength="20">
     <div id="authErr" style="color:#ef4444;font-size:12px;min-height:16px;"></div>
-    <button class="btn-primary" onclick="submitAuth()">ВОЙТИ / РЕГИСТРАЦИЯ</button>
+    <button class="btn-primary" id="authBtn" onclick="submitAuth()">ВОЙТИ / РЕГИСТРАЦИЯ</button>
   </div>
 </div>
 <div class="header">
@@ -167,13 +167,28 @@ let activeUser = localStorage.getItem('wd_active_user') || '';
 let topRecords = JSON.parse(localStorage.getItem('wd_records_v52') || '[]');
 let coins = 0, totalXp = 0, unlocked = ['vaz2107'], currentCarId = 'vaz2107', maxDistKm = 0, questIdx = 0;
 let tuning = { engine: 0, angle: 0, smoke: '241,245,249', tint: 0, paint: '', paintName: 'Заводской', customSpoiler: false };
+function safeKey(nick) { return nick.replace(/[.#$\[\]\/]/g, '_'); }
+async function syncCloudProfile(nick, profileObj) {
+  try {
+    await fetch(FB_URL + '/profiles/' + safeKey(nick) + '.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(profileObj)
+    });
+  } catch (e) {}
+}
+async function fetchCloudProfile(nick) {
+  try {
+    const res = await fetch(FB_URL + '/profiles/' + safeKey(nick) + '.json');
+    return await res.json();
+  } catch (e) { return null; }
+}
 async function pushOnlineRecord(user, carName, kmNum, pts) {
   try {
-    const safeKey = user.replace(/[.#$\[\]\/]/g, '_');
-    const res = await fetch(FB_URL + '/leaderboard/' + safeKey + '.json');
+    const res = await fetch(FB_URL + '/leaderboard/' + safeKey(user) + '.json');
     const old = await res.json();
     if (!old || kmNum > (parseFloat(old.km) || 0)) {
-      await fetch(FB_URL + '/leaderboard/' + safeKey + '.json', {
+      await fetch(FB_URL + '/leaderboard/' + safeKey(user) + '.json', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user: user, car: carName, km: parseFloat(kmNum.toFixed(2)), score: pts })
@@ -203,8 +218,7 @@ function renderLeaderboard() {
       topRecords.map((r, idx) => '<div class="rec-row ' + (r.user === activeUser ? 'me' : '') + '"><span>#' + (idx + 1) + ' ' + r.user + ' (' + r.car + ')</span><span>' + parseFloat(r.km || 0).toFixed(2) + ' км</span></div>').join('');
   }
 }
-function loadUserData(nick) {
-  const u = usersDB[nick];
+function applyProfileObject(u) {
   coins = u.coins || 0; totalXp = u.totalXp || 0;
   unlocked = (u.unlocked && u.unlocked.length) ? u.unlocked : ['vaz2107'];
   if (!unlocked.includes('vaz2107')) unlocked.unshift('vaz2107');
@@ -212,20 +226,35 @@ function loadUserData(nick) {
   maxDistKm = u.maxDistKm || 0; questIdx = u.questIdx || 0;
   tuning = Object.assign({ engine: 0, angle: 0, smoke: '241,245,249', tint: 0, paint: '', paintName: 'Заводской', customSpoiler: false }, u.tuning || {});
 }
-function submitAuth() {
+async function submitAuth() {
   const nick = document.getElementById('authNick').value.trim();
   const pass = document.getElementById('authPass').value.trim();
   const err = document.getElementById('authErr');
+  const btn = document.getElementById('authBtn');
   if (nick.length < 2 || pass.length < 3) { err.textContent = 'Ник от 2 символов, пароль от 3 символов!'; return; }
-  if (usersDB[nick]) {
-    if (usersDB[nick].pass !== pass) { err.textContent = 'Неверный пароль для аккаунта ' + nick + '!'; return; }
+  btn.textContent = 'ЗАГРУЗКА ИЗ ОБЛАКА...'; btn.disabled = true; err.textContent = '';
+  const cloudUser = await fetchCloudProfile(nick);
+  if (cloudUser && cloudUser.pass) {
+    if (cloudUser.pass !== pass) {
+      err.textContent = 'Неверный пароль для аккаунта ' + nick + '!';
+      btn.textContent = 'ВОЙТИ / РЕГИСТРАЦИЯ'; btn.disabled = false; return;
+    }
+    usersDB[nick] = cloudUser;
+  } else if (usersDB[nick]) {
+    if (usersDB[nick].pass !== pass) {
+      err.textContent = 'Неверный пароль для аккаунта ' + nick + '!';
+      btn.textContent = 'ВОЙТИ / РЕГИСТРАЦИЯ'; btn.disabled = false; return;
+    }
+    await syncCloudProfile(nick, usersDB[nick]);
   } else {
     usersDB[nick] = { pass: pass, coins: 0, totalXp: 0, unlocked: ['vaz2107'], currentCarId: 'vaz2107', maxDistKm: 0, questIdx: 0, tuning: {} };
-    localStorage.setItem('wd_users_db', JSON.stringify(usersDB));
+    await syncCloudProfile(nick, usersDB[nick]);
   }
+  localStorage.setItem('wd_users_db', JSON.stringify(usersDB));
   activeUser = nick; localStorage.setItem('wd_active_user', activeUser);
-  err.textContent = ''; document.getElementById('authModal').classList.remove('active');
-  loadUserData(activeUser); resetGame(); fetchOnlineTop();
+  btn.textContent = 'ВОЙТИ / РЕГИСТРАЦИЯ'; btn.disabled = false;
+  document.getElementById('authModal').classList.remove('active');
+  applyProfileObject(usersDB[activeUser]); resetGame(); fetchOnlineTop();
 }
 function logoutUser() {
   activeUser = ''; localStorage.removeItem('wd_active_user');
@@ -292,6 +321,7 @@ function saveProgress() {
     usersDB[activeUser].currentCarId = currentCarId; usersDB[activeUser].maxDistKm = maxDistKm;
     usersDB[activeUser].questIdx = questIdx; usersDB[activeUser].tuning = tuning;
     localStorage.setItem('wd_users_db', JSON.stringify(usersDB));
+    syncCloudProfile(activeUser, usersDB[activeUser]);
   }
   document.getElementById('coinsDisplay').textContent = coins;
   document.getElementById('rankTag').textContent = (activeUser || 'Гость') + ' • ' + getRankName();
@@ -331,9 +361,8 @@ function checkQuest(absAngle) {
 function triggerCrash(reason) {
   if (crashed) return;
   crashed = true; crashAnim = 1; pendingCoins = 0;
-  if (runKm >= 0.05 && activeUser) {
-    pushOnlineRecord(activeUser, getCar().name, runKm, score);
-  }
+  saveProgress();
+  if (runKm >= 0.05 && activeUser) pushOnlineRecord(activeUser, getCar().name, runKm, score);
   if (navigator.vibrate) navigator.vibrate([120, 50, 180]);
   if (engineGain && skidGain) { engineGain.gain.value = 0.0001; skidGain.gain.value = 0.0001; }
   document.getElementById('crashReason').textContent = reason || 'ВЫЛЕТ В СУГРОБ!';
@@ -657,9 +686,14 @@ function buyCar(id, price) {
   if (coins >= price) { coins -= price; unlocked.push(id); currentCarId = id; saveProgress(); openGarage(); resetGame(); }
   else alert('Не хватает монет! Нужно ' + price + ' 🪙, у тебя ' + coins + ' 🪙.');
 }
-if (activeUser && usersDB[activeUser]) { loadUserData(activeUser); resetGame(); fetchOnlineTop(); }
-else { document.getElementById('authModal').classList.add('active'); resetGame(); }
-loop();
+(async function boot() {
+  if (activeUser) {
+    const cloud = await fetchCloudProfile(activeUser);
+    if (cloud && cloud.pass) { usersDB[activeUser] = cloud; localStorage.setItem('wd_users_db', JSON.stringify(usersDB)); }
+    if (usersDB[activeUser]) { applyProfileObject(usersDB[activeUser]); resetGame(); fetchOnlineTop(); loop(); return; }
+  }
+  document.getElementById('authModal').classList.add('active'); resetGame(); loop();
+})();
 </script>
 </body>
 </html>
