@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Winter Drift E38 v4.1</title>
+<title>Winter Drift E38 v4.3</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   body { background: #070a12; color: #f1f5f9; font-family: 'Segoe UI', Roboto, Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 100vh; overflow: hidden; padding: 8px; }
@@ -36,12 +36,18 @@
   .crash-title { font-size: 23px; font-weight: 800; color: #ef4444; margin-bottom: 6px; }
   .crash-sub { font-size: 13px; color: #cbd5e1; margin-bottom: 14px; }
   .btn-primary { background: #38bdf8; color: #0f172a; border: none; padding: 10px 22px; border-radius: 12px; font-weight: 800; font-size: 15px; cursor: pointer; }
-  .garage-modal { position: fixed; inset: 0; background: rgba(7, 10, 18, 0.96); z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
-  .garage-modal.active { display: flex; }
-  .garage-box { width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; background: #151c2c; border: 1px solid #334155; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-  .garage-top { display: flex; justify-content: space-between; align-items: center; }
+  .garage-modal, .auth-modal { position: fixed; inset: 0; background: rgba(7, 10, 18, 0.97); z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
+  .garage-modal.active, .auth-modal.active { display: flex; }
+  .auth-modal { z-index: 80; }
+  .garage-box, .auth-box { width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; background: #151c2c; border: 1px solid #334155; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .auth-box { max-width: 360px; text-align: center; }
+  .auth-input { width: 100%; padding: 11px 12px; border-radius: 11px; border: 1px solid #334155; background: #090d16; color: #f8fafc; font-size: 14px; outline: none; user-select: text; -webkit-user-select: text; }
+  .auth-input:focus { border-color: #38bdf8; }
+  .garage-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .tune-box { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
   .tune-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .rec-row { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; border-bottom: 1px solid #1e293b; padding-bottom: 4px; }
+  .rec-row.me { color: #38bdf8; font-weight: 800; }
   .car-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; }
   .car-card.selected { border-color: #38bdf8; background: #172554; }
   .car-info h4 { font-size: 14px; color: #f8fafc; }
@@ -50,13 +56,24 @@
   .car-btn.select { background: #38bdf8; color: #0f172a; }
   .car-btn.active-tag { background: #22c55e; color: #052e16; }
   .car-btn.buy { background: #fbbf24; color: #451a03; }
+  .car-btn.logout { background: #ef4444; color: #fff; }
 </style>
 </head>
 <body>
+<div class="auth-modal" id="authModal">
+  <div class="auth-box">
+    <h3 style="color:#38bdf8;font-size:18px;">ПРОФИЛЬ ГОНЩИКА</h3>
+    <p style="font-size:12px;color:#94a3b8;">Введи никнейм и пароль для входа или создания нового аккаунта</p>
+    <input type="text" id="authNick" class="auth-input" placeholder="Никнейм (например, Sanya_E38)" maxlength="16">
+    <input type="password" id="authPass" class="auth-input" placeholder="Пароль" maxlength="20">
+    <div id="authErr" style="color:#ef4444;font-size:12px;min-height:16px;"></div>
+    <button class="btn-primary" onclick="submitAuth()">ВОЙТИ / РЕГИСТРАЦИЯ</button>
+  </div>
+</div>
 <div class="header">
   <div class="title-box">
     <div class="title" id="carTitle">BMW E38</div>
-    <div class="rank-tag" id="rankTag">Звание: Новичок на льду</div>
+    <div class="rank-tag" id="rankTag">Гонщик • Новичок на льду</div>
   </div>
   <div class="header-right">
     <div class="wallet">🪙 <span id="coinsDisplay">0</span></div>
@@ -103,8 +120,15 @@
 </div>
 <div class="garage-modal" id="garageModal">
   <div class="garage-box">
-    <div class="garage-top"><h3>ГАРАЖ, ТЮНИНГ И СТАЙЛИНГ</h3><button class="car-btn select" onclick="closeGarage()">ЗАКРЫТЬ</button></div>
+    <div class="garage-top">
+      <h3 style="font-size:15px;">ГАРАЖ И ТОП-5</h3>
+      <div style="display:flex;gap:6px;">
+        <button class="car-btn logout" onclick="logoutUser()">ВЫЙТИ</button>
+        <button class="car-btn select" onclick="closeGarage()">ЗАКРЫТЬ</button>
+      </div>
+    </div>
     <div class="tune-box" id="tuneBox"></div>
+    <div class="tune-box" id="recordsBox"></div>
     <div id="carList" style="display:flex;flex-direction:column;gap:8px;"></div>
   </div>
 </div>
@@ -136,10 +160,41 @@ const RANKS = [
   { xp: 20000, name: 'Уличный дрифтер' }, { xp: 60000, name: 'Мастер серпантина' },
   { xp: 150000, name: 'Король зимнего дрифта' }
 ];
-let coins = parseInt(localStorage.getItem('wd_coins') || '0', 10), totalXp = parseInt(localStorage.getItem('wd_xp') || '0', 10);
-let unlocked = JSON.parse(localStorage.getItem('wd_unlocked') || '["bmw"]'), currentCarId = localStorage.getItem('wd_car') || 'bmw';
-let maxDistKm = parseFloat(localStorage.getItem('wd_max_km') || '0'), questIdx = parseInt(localStorage.getItem('wd_quest') || '0', 10);
-let tuning = JSON.parse(localStorage.getItem('wd_tuning') || '{"engine":0,"angle":0,"smoke":"241,245,249","tint":0}');
+const DEFAULT_BOTS = [
+  { user: 'Artem_M5', car: 'BMW M5 F90 Comp', score: 16500, km: '3.40' },
+  { user: 'Timur_R34', car: 'Nissan Skyline R34', score: 11200, km: '2.35' },
+  { user: 'Vlad_07', car: 'ВАЗ-2107 Жигули', score: 6400, km: '1.50' }
+];
+let usersDB = JSON.parse(localStorage.getItem('wd_users_db') || '{}');
+let activeUser = localStorage.getItem('wd_active_user') || '';
+let topRecords = JSON.parse(localStorage.getItem('wd_records') || JSON.stringify(DEFAULT_BOTS));
+let coins = 0, totalXp = 0, unlocked = ['bmw'], currentCarId = 'bmw', maxDistKm = 0, questIdx = 0;
+let tuning = { engine: 0, angle: 0, smoke: '241,245,249', tint: 0, paint: '', paintName: 'Заводской', customSpoiler: false };
+function loadUserData(nick) {
+  const u = usersDB[nick];
+  coins = u.coins || 0; totalXp = u.totalXp || 0; unlocked = u.unlocked || ['bmw'];
+  currentCarId = u.currentCarId || 'bmw'; maxDistKm = u.maxDistKm || 0; questIdx = u.questIdx || 0;
+  tuning = Object.assign({ engine: 0, angle: 0, smoke: '241,245,249', tint: 0, paint: '', paintName: 'Заводской', customSpoiler: false }, u.tuning || {});
+}
+function submitAuth() {
+  const nick = document.getElementById('authNick').value.trim();
+  const pass = document.getElementById('authPass').value.trim();
+  const err = document.getElementById('authErr');
+  if (nick.length < 2 || pass.length < 3) { err.textContent = 'Ник от 2 символов, пароль от 3 символов!'; return; }
+  if (usersDB[nick]) {
+    if (usersDB[nick].pass !== pass) { err.textContent = 'Неверный пароль для аккаунта ' + nick + '!'; return; }
+  } else {
+    usersDB[nick] = { pass: pass, coins: 0, totalXp: 0, unlocked: ['bmw'], currentCarId: 'bmw', maxDistKm: 0, questIdx: 0, tuning: {} };
+    localStorage.setItem('wd_users_db', JSON.stringify(usersDB));
+  }
+  activeUser = nick; localStorage.setItem('wd_active_user', activeUser);
+  err.textContent = ''; document.getElementById('authModal').classList.remove('active');
+  loadUserData(activeUser); resetGame();
+}
+function logoutUser() {
+  activeUser = ''; localStorage.removeItem('wd_active_user');
+  closeGarage(); document.getElementById('authModal').classList.add('active');
+}
 let thirdPerson = false;
 function toggleCam() { thirdPerson = !thirdPerson; document.getElementById('camBtn').textContent = thirdPerson ? '🚗' : '🎥'; }
 let audioCtx = null, engineOsc = null, engineSub = null, engineGain = null, skidNoise = null, skidGain = null, soundOn = false;
@@ -196,12 +251,15 @@ function getRankName() {
   return r;
 }
 function saveProgress() {
-  localStorage.setItem('wd_coins', coins.toString()); localStorage.setItem('wd_xp', totalXp.toString());
-  localStorage.setItem('wd_unlocked', JSON.stringify(unlocked)); localStorage.setItem('wd_car', currentCarId);
-  localStorage.setItem('wd_max_km', maxDistKm.toFixed(2)); localStorage.setItem('wd_tuning', JSON.stringify(tuning));
-  localStorage.setItem('wd_quest', questIdx.toString());
+  if (activeUser && usersDB[activeUser]) {
+    usersDB[activeUser].coins = coins; usersDB[activeUser].totalXp = totalXp; usersDB[activeUser].unlocked = unlocked;
+    usersDB[activeUser].currentCarId = currentCarId; usersDB[activeUser].maxDistKm = maxDistKm;
+    usersDB[activeUser].questIdx = questIdx; usersDB[activeUser].tuning = tuning;
+    localStorage.setItem('wd_users_db', JSON.stringify(usersDB));
+  }
+  localStorage.setItem('wd_records', JSON.stringify(topRecords));
   document.getElementById('coinsDisplay').textContent = coins;
-  document.getElementById('rankTag').textContent = 'Звание: ' + getRankName();
+  document.getElementById('rankTag').textContent = (activeUser || 'Гость') + ' • ' + getRankName();
   const q = QUESTS[questIdx % QUESTS.length];
   document.getElementById('questText').textContent = '🎯 ' + q.text;
   document.getElementById('questReward').textContent = '+' + q.reward + ' 🪙';
@@ -238,15 +296,21 @@ function checkQuest(absAngle) {
 function triggerCrash(reason) {
   if (crashed) return;
   crashed = true; crashAnim = 1; pendingCoins = 0;
+  if (score > 100 && activeUser) {
+    topRecords.push({ user: activeUser, car: getCar().name, score: score, km: runKm.toFixed(2) });
+    topRecords.sort((a, b) => b.score - a.score);
+    topRecords = topRecords.slice(0, 5);
+    saveProgress();
+  }
   if (navigator.vibrate) navigator.vibrate([120, 50, 180]);
   if (engineGain && skidGain) { engineGain.gain.value = 0.0001; skidGain.gain.value = 0.0001; }
   document.getElementById('crashReason').textContent = reason || 'ВЫЛЕТ В СУГРОБ!';
-  document.getElementById('crashStats').textContent = 'Проехали: ' + runKm.toFixed(2) + ' км (Рекорд: ' + maxDistKm.toFixed(2) + ' км)';
+  document.getElementById('crashStats').textContent = 'Счёт: ' + score + ' • Пробег: ' + runKm.toFixed(2) + ' км';
   for (let i = 0; i < 50; i++) snowParticles.push({ x: 320 + (Math.random() - 0.5) * 320, y: 220 + Math.random() * 80, vx: (Math.random() - 0.5) * 14, vy: -4 - Math.random() * 10, r: 4 + Math.random() * 8 });
   setTimeout(() => document.getElementById('crashOverlay').classList.add('active'), 550);
 }
 function update() {
-  if (questBannerTimer > 0) questBannerTimer--;
+  if (!activeUser || questBannerTimer > 0) { if (questBannerTimer > 0) questBannerTimer--; if (!activeUser) return; }
   if (chaseWonTimer > 0) chaseWonTimer--;
   if (crashed) { crashAnim = Math.min(crashAnim + 0.05, 2.5); snowParticles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.45; }); return; }
   let steerVal = parseFloat(slider.value);
@@ -281,7 +345,7 @@ function update() {
     pendingCoins += (absAngle - 15) * 0.007 * locMult;
     if (Math.random() < 0.75) {
       const smokeX = thirdPerson ? 320 + (Math.random() - 0.5) * 140 : 140 + Math.random() * 360;
-      const smokeY = thirdPerson ? 330 : 265 + Math.random() * 20;
+      const smokeY = thirdPerson ? 335 : 265 + Math.random() * 20;
       driftSmoke.push({ x: smokeX, y: smokeY, vx: -driftAngle * 0.14 + (Math.random() - 0.5) * 2, vy: -1.4 - Math.random() * 1.8, r: 9 + Math.random() * 10, a: 0.5 });
     }
   } else {
@@ -302,6 +366,7 @@ function update() {
   document.getElementById('distVal').textContent = runKm.toFixed(1) + '/' + maxDistKm.toFixed(1) + 'км';
   document.getElementById('scoreVal').textContent = score + (pendingCoins >= 1 ? ' (+' + Math.floor(pendingCoins) + '🪙)' : '');
 }
+let prevAbsAngle = 0, flameTimer = 0;
 function drawThirdPersonCar(car, isChase) {
   ctx.save();
   ctx.translate(320, 305);
@@ -311,16 +376,18 @@ function drawThirdPersonCar(car, isChase) {
   ctx.beginPath(); ctx.roundRect(-84, 8, 22, 28, 5); ctx.fill();
   ctx.beginPath(); ctx.roundRect(62, 8, 22, 28, 5); ctx.fill();
   ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-78, 12, 156, 18, 6); ctx.fill();
-  ctx.fillStyle = '#cbd5e1';
-  if (car.pipes === 4) [-62, -48, 48, 62].forEach(px => { ctx.beginPath(); ctx.arc(px, 24, 4.5, 0, Math.PI * 2); ctx.fill(); });
-  else if (car.pipes === 2) [-56, 56].forEach(px => { ctx.beginPath(); ctx.arc(px, 24, 5.5, 0, Math.PI * 2); ctx.fill(); });
-  else { ctx.beginPath(); ctx.arc(-54, 24, 5.5, 0, Math.PI * 2); ctx.fill(); }
-  ctx.fillStyle = car.bodyColor; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+  const pipesX = car.pipes === 4 ? [-62, -48, 48, 62] : (car.pipes === 2 ? [-56, 56] : [-54]);
+  pipesX.forEach(px => {
+    ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(px, 24, car.pipes === 4 ? 4.5 : 5.5, 0, Math.PI * 2); ctx.fill();
+    if (flameTimer > 0 && !crashed) { ctx.fillStyle = flameTimer % 2 === 0 ? '#f97316' : '#38bdf8'; ctx.beginPath(); ctx.arc(px, 27, 8 + Math.random() * 6, 0, Math.PI * 2); ctx.fill(); }
+  });
+  const paintCol = tuning.paint || car.bodyColor;
+  ctx.fillStyle = paintCol; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(-80, 14); ctx.lineTo(-74, -14); ctx.lineTo(74, -14); ctx.lineTo(80, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-62, -14); ctx.lineTo(-46, -44); ctx.lineTo(46, -44); ctx.lineTo(62, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = tuning.tint > 0 ? '#020617' : '#1e293b';
   ctx.beginPath(); ctx.moveTo(-52, -16); ctx.lineTo(-40, -40); ctx.lineTo(40, -40); ctx.lineTo(52, -16); ctx.closePath(); ctx.fill();
-  if (car.spoiler) {
+  if (car.spoiler || tuning.customSpoiler) {
     ctx.fillStyle = '#090d16'; ctx.fillRect(-52, -24, 6, 12); ctx.fillRect(46, -24, 6, 12);
     ctx.beginPath(); ctx.roundRect(-68, -28, 136, 6, 3); ctx.fill();
   }
@@ -335,12 +402,10 @@ function drawThirdPersonCar(car, isChase) {
   ctx.fillStyle = '#f8fafc'; ctx.fillRect(-22, -2, 44, 11);
   ctx.fillStyle = '#0f172a'; ctx.font = 'bold 8px Consolas, monospace'; ctx.textAlign = 'center'; ctx.fillText(car.badge, 0, 6);
   ctx.restore();
-
   if (isChase && !crashed) {
     ctx.save();
     const px = 320 + Math.sin(Date.now() / 280) * 26 - (driftAngle * 0.55);
-    ctx.translate(px, 376);
-    ctx.rotate(driftAngle * 0.008);
+    ctx.translate(px, 376); ctx.rotate(driftAngle * 0.008);
     ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(-64, -18, 128, 34, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#f8fafc'; ctx.fillRect(-52, -14, 104, 6);
@@ -356,9 +421,13 @@ function drawThirdPersonCar(car, isChase) {
 }
 function draw() {
   const car = getCar(), loc = locSelect.value, isChase = modeSelect.value === 'chase';
+  const curAbs = Math.abs(driftAngle);
+  if (prevAbsAngle >= 24 && curAbs < 16 && !crashed) flameTimer = 14;
+  prevAbsAngle = curAbs;
+  if (flameTimer > 0) flameTimer--;
   ctx.save();
   if (crashed && crashAnim < 1.8) ctx.translate((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18);
-  else if (Math.abs(driftAngle) > 25) ctx.translate((Math.random() - 0.5) * 2.5, (Math.random() - 0.5) * 2.5);
+  else if (curAbs > 25) ctx.translate((Math.random() - 0.5) * 2.5, (Math.random() - 0.5) * 2.5);
   const skyGrad = ctx.createLinearGradient(0, 0, 0, 170);
   if (loc === 'dawn') { skyGrad.addColorStop(0, '#1e1b4b'); skyGrad.addColorStop(0.55, '#be185d'); skyGrad.addColorStop(1, '#fb923c'); }
   else if (loc === 'blizzard') { skyGrad.addColorStop(0, '#1e293b'); skyGrad.addColorStop(1, '#64748b'); }
@@ -380,14 +449,23 @@ function draw() {
   for (let i = 1; i <= segments; i++) {
     const t = i * 0.033333, ease = t * t, y = 395 + (t * -225), w = (375 + (t * -325)) * roadScale, curveShift = roadCurve * 215 * ease;
     const x = 320 + (carX * -145 * (1 + t * -0.25)) + (driftAngle * -1.6 * t) + curveShift;
-    ctx.fillStyle = (Math.floor(i + distance * 0.15) % 2 === 0) ? '#182234' : '#212f45';
+    const segIdx = Math.floor(i + distance * 0.15);
+    ctx.fillStyle = (segIdx % 2 === 0) ? '#182234' : '#212f45';
     ctx.beginPath(); ctx.moveTo(prevX - prevW, prevY); ctx.lineTo(prevX + prevW, prevY); ctx.lineTo(x + w, y); ctx.lineTo(x - w, y); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = (Math.floor(i + distance * 0.15) % 2 === 0) ? '#ef4444' : '#ffffff';
+    ctx.strokeStyle = (segIdx % 2 === 0) ? '#ef4444' : '#ffffff';
     ctx.lineWidth = Math.max(2.5, 7 * (1 + t * -0.7));
     ctx.beginPath(); ctx.moveTo(prevX - prevW, prevY); ctx.lineTo(x - w, y); ctx.moveTo(prevX + prevW, prevY); ctx.lineTo(x + w, y); ctx.stroke();
-    if (Math.floor(i + distance * 0.15) % 3 === 0) {
+    if (segIdx % 3 === 0) {
       ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)'; ctx.lineWidth = Math.max(1.5, 4.5 * (1 + t * -0.75));
       ctx.beginPath(); ctx.moveTo(prevX, prevY); ctx.lineTo(x, y); ctx.stroke();
+    }
+    if (segIdx % 5 === 0 && i > 2 && i < 28) {
+      const sc = 1 - t * 0.72, lx = x - w - 26 * sc, rx = x + w + 26 * sc;
+      ctx.fillStyle = '#064e3b'; ctx.beginPath(); ctx.moveTo(lx, y - 54 * sc); ctx.lineTo(lx - 18 * sc, y); ctx.lineTo(lx + 18 * sc, y); ctx.fill();
+      ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.moveTo(lx, y - 54 * sc); ctx.lineTo(lx - 8 * sc, y - 32 * sc); ctx.lineTo(lx + 8 * sc, y - 32 * sc); ctx.fill();
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = Math.max(1.5, 3.5 * sc); ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx, y - 62 * sc); ctx.lineTo(rx - 12 * sc, y - 62 * sc); ctx.stroke();
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.45)'; ctx.beginPath(); ctx.arc(rx - 12 * sc, y - 60 * sc, 11 * sc, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(rx - 12 * sc, y - 60 * sc, 3.5 * sc, 0, Math.PI * 2); ctx.fill();
     }
     prevX = x; prevY = y; prevW = w;
   }
@@ -446,12 +524,12 @@ function draw() {
     } else if (chaseWonTimer > 0) {
       ctx.fillStyle = 'rgba(37, 99, 235, 0.94)'; ctx.beginPath(); ctx.roundRect(140, 52, 360, 30, 8); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('🚨 УШЁЛ ОТ ПОГОНИ! +350 🪙', 320, 72);
-    } else if (Math.abs(carX) > (isChase ? 0.92 : 1.05) || Math.abs(driftAngle) > 48) {
+    } else if (Math.abs(carX) > (isChase ? 0.92 : 1.05) || curAbs > 48) {
       if (blink) { ctx.fillStyle = 'rgba(220, 38, 38, 0.92)'; ctx.beginPath(); ctx.roundRect(130, 52, 380, 30, 8); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('⚠️ ОПАСНОСТЬ! КРАЙ ТРАССЫ / ОБРЫВ!', 320, 72); }
     } else if (isChase) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.85)'; ctx.beginPath(); ctx.roundRect(190, 52, 260, 26, 8); ctx.fill();
       ctx.fillStyle = '#f87171'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('🚨 ПОГОНЯ! Осталось: ' + Math.ceil(chaseTimer / 60) + ' сек', 320, 69);
-    } else if (Math.abs(driftAngle) >= 16 && speed > 60) {
+    } else if (curAbs >= 16 && speed > 60) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.85)'; ctx.beginPath(); ctx.roundRect(210, 52, 220, 26, 8); ctx.fill(); ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('🔥 ДРИФТ! +' + Math.floor(pendingCoins) + ' 🪙 в банке', 320, 69);
     }
   }
@@ -470,7 +548,7 @@ function draw() {
     ctx.beginPath(); ctx.arc(255, 325, 34, Math.PI * 0.8, Math.PI * 2.2); ctx.stroke();
     const spdAng = Math.PI * 0.8 + (speed / 280) * Math.PI * 1.4;
     ctx.beginPath(); ctx.moveTo(175, 325); ctx.lineTo(175 + Math.cos(spdAng) * 26, 325 + Math.sin(spdAng) * 26); ctx.stroke();
-    const rpmAng = Math.PI * 0.8 + (Math.min(1, (speed % 65) / 65 + Math.abs(driftAngle) * 0.01)) * Math.PI * 1.4;
+    const rpmAng = Math.PI * 0.8 + (Math.min(1, (speed % 65) / 65 + curAbs * 0.01)) * Math.PI * 1.4;
     ctx.beginPath(); ctx.moveTo(255, 325); ctx.lineTo(255 + Math.cos(rpmAng) * 26, 325 + Math.sin(rpmAng) * 26); ctx.stroke();
     ctx.save(); ctx.translate(215, 345); ctx.rotate((parseFloat(slider.value) / 100) * 1.45 + (crashed ? crashAnim * 2 : 0));
     ctx.strokeStyle = '#1e293b'; ctx.lineWidth = car.wheelStyle === 'retro' ? 11 : 16; ctx.beginPath(); ctx.arc(0, 0, 76, 0, Math.PI * 2); ctx.stroke();
@@ -496,6 +574,17 @@ function cycleSmoke() {
   if (next.cost === 0 || coins >= next.cost) { if (next.cost > 0) coins -= next.cost; tuning.smoke = next.rgb; tuning.smokeName = next.name; saveProgress(); openGarage(); }
   else alert('Смена цвета дыма на ' + next.name + ' стоит ' + next.cost + ' 🪙');
 }
+function cyclePaint() {
+  const paints = [{ hex: '', name: 'Заводской', cost: 0 }, { hex: '#090d16', name: 'Чёрный бумер', cost: 450 }, { hex: '#f8fafc', name: 'Белый глянец', cost: 450 }, { hex: '#991b1b', name: 'Вишнёвый', cost: 500 }, { hex: '#1d4ed8', name: 'Синий М-цвет', cost: 600 }, { hex: '#eab308', name: 'Золотой', cost: 800 }];
+  const next = paints[(paints.findIndex(p => p.hex === (tuning.paint || '')) + 1) % paints.length];
+  if (next.cost === 0 || coins >= next.cost) { if (next.cost > 0) coins -= next.cost; tuning.paint = next.hex; tuning.paintName = next.name; saveProgress(); openGarage(); }
+  else alert('Покраска в «' + next.name + '» стоит ' + next.cost + ' 🪙');
+}
+function toggleCustomSpoiler() {
+  if (tuning.customSpoiler) { tuning.customSpoiler = false; saveProgress(); openGarage(); return; }
+  if (coins >= 550) { coins -= 550; tuning.customSpoiler = true; saveProgress(); openGarage(); }
+  else alert('Установка карбонового спойлера стоит 550 🪙');
+}
 function buyTint() {
   if (tuning.tint >= 2) return;
   const cost = (tuning.tint + 1) * 350;
@@ -507,10 +596,15 @@ function openGarage() {
   const engCost = tuning.engine >= 5 ? 'МАКС' : '🪙 ' + ((tuning.engine + 1) * 300);
   const angCost = tuning.angle >= 5 ? 'МАКС' : '🪙 ' + ((tuning.angle + 1) * 300);
   const tintCost = tuning.tint >= 2 ? 'БУНКЕР' : '🪙 ' + ((tuning.tint + 1) * 350);
+  const spText = tuning.customSpoiler ? 'СНЯТЬ' : '🪙 550';
   tb.innerHTML = '<div class="tune-row"><span>⚡ Двигатель (Ур. ' + tuning.engine + '/5)</span><button class="car-btn buy" onclick="buyTune(\'engine\')">' + engCost + '</button></div>' +
     '<div class="tune-row"><span>🛞 Выворот руля (Ур. ' + tuning.angle + '/5)</span><button class="car-btn buy" onclick="buyTune(\'angle\')">' + angCost + '</button></div>' +
+    '<div class="tune-row"><span>🎨 Цвет кузова: ' + (tuning.paintName || 'Заводской') + '</span><button class="car-btn select" onclick="cyclePaint()">КРАСИТЬ</button></div>' +
+    '<div class="tune-row"><span>🪽 Карбоновый спойлер</span><button class="car-btn buy" onclick="toggleCustomSpoiler()">' + spText + '</button></div>' +
     '<div class="tune-row"><span>💨 Цвет дыма: ' + (tuning.smokeName || 'Белый') + '</span><button class="car-btn select" onclick="cycleSmoke()">СМЕНИТЬ</button></div>' +
-    '<div class="tune-row"><span>🕶️ Тонировка лобового (' + tuning.tint + '/2)</span><button class="car-btn buy" onclick="buyTint()">' + tintCost + '</button></div>';
+    '<div class="tune-row"><span>🕶️ Тонировка (' + tuning.tint + '/2)</span><button class="car-btn buy" onclick="buyTint()">' + tintCost + '</button></div>';
+  const rb = document.getElementById('recordsBox');
+  rb.innerHTML = '<div style="font-size:12px;font-weight:700;color:#fbbf24;margin-bottom:4px;">🏆 ТОП-5 ГОНЩИКОВ</div>' + topRecords.map((r, idx) => '<div class="rec-row ' + (r.user === activeUser ? 'me' : '') + '"><span>#' + (idx + 1) + ' ' + r.user + ' (' + r.car + ')</span><span>' + r.score + ' оч.</span></div>').join('');
   const list = document.getElementById('carList'); list.innerHTML = '';
   CARS.forEach(c => {
     const isOwned = unlocked.includes(c.id), isSelected = currentCarId === c.id;
@@ -532,7 +626,9 @@ function buyCar(id, price) {
   if (coins >= price) { coins -= price; unlocked.push(id); currentCarId = id; saveProgress(); openGarage(); resetGame(); }
   else alert('Не хватает монет! Нужно ' + price + ' 🪙, у тебя ' + coins + ' 🪙.');
 }
-resetGame(); loop();
+if (activeUser && usersDB[activeUser]) { loadUserData(activeUser); resetGame(); }
+else { document.getElementById('authModal').classList.add('active'); resetGame(); }
+loop();
 </script>
 </body>
 </html>
