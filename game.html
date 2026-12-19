@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Winter Drift E38 v4.3</title>
+<title>Winter Drift E38 v5.0 Online</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   body { background: #070a12; color: #f1f5f9; font-family: 'Segoe UI', Roboto, Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 100vh; overflow: hidden; padding: 8px; }
@@ -63,7 +63,7 @@
 <div class="auth-modal" id="authModal">
   <div class="auth-box">
     <h3 style="color:#38bdf8;font-size:18px;">ПРОФИЛЬ ГОНЩИКА</h3>
-    <p style="font-size:12px;color:#94a3b8;">Введи никнейм и пароль для входа или создания нового аккаунта</p>
+    <p style="font-size:12px;color:#94a3b8;">Введи никнейм и пароль, чтобы попасть в мировой онлайн Топ-5</p>
     <input type="text" id="authNick" class="auth-input" placeholder="Никнейм (например, Sanya_E38)" maxlength="16">
     <input type="password" id="authPass" class="auth-input" placeholder="Пароль" maxlength="20">
     <div id="authErr" style="color:#ef4444;font-size:12px;min-height:16px;"></div>
@@ -121,7 +121,7 @@
 <div class="garage-modal" id="garageModal">
   <div class="garage-box">
     <div class="garage-top">
-      <h3 style="font-size:15px;">ГАРАЖ И ТОП-5</h3>
+      <h3 style="font-size:15px;">ГАРАЖ И МИРОВОЙ ТОП-5</h3>
       <div style="display:flex;gap:6px;">
         <button class="car-btn logout" onclick="logoutUser()">ВЫЙТИ</button>
         <button class="car-btn select" onclick="closeGarage()">ЗАКРЫТЬ</button>
@@ -133,6 +133,7 @@
   </div>
 </div>
 <script>
+const FB_URL = 'https://firebasedatabase.app';
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const CARS = [
@@ -160,16 +161,47 @@ const RANKS = [
   { xp: 20000, name: 'Уличный дрифтер' }, { xp: 60000, name: 'Мастер серпантина' },
   { xp: 150000, name: 'Король зимнего дрифта' }
 ];
-const DEFAULT_BOTS = [
-  { user: 'Artem_M5', car: 'BMW M5 F90 Comp', score: 16500, km: '3.40' },
-  { user: 'Timur_R34', car: 'Nissan Skyline R34', score: 11200, km: '2.35' },
-  { user: 'Vlad_07', car: 'ВАЗ-2107 Жигули', score: 6400, km: '1.50' }
-];
 let usersDB = JSON.parse(localStorage.getItem('wd_users_db') || '{}');
 let activeUser = localStorage.getItem('wd_active_user') || '';
-let topRecords = JSON.parse(localStorage.getItem('wd_records') || JSON.stringify(DEFAULT_BOTS));
+let topRecords = JSON.parse(localStorage.getItem('wd_records') || '[]');
 let coins = 0, totalXp = 0, unlocked = ['bmw'], currentCarId = 'bmw', maxDistKm = 0, questIdx = 0;
 let tuning = { engine: 0, angle: 0, smoke: '241,245,249', tint: 0, paint: '', paintName: 'Заводской', customSpoiler: false };
+async function pushOnlineScore(user, carName, pts, km) {
+  try {
+    const safeKey = user.replace(/[.#$\[\]\/]/g, '_');
+    const res = await fetch(FB_URL + '/leaderboard/' + safeKey + '.json');
+    const old = await res.json();
+    if (!old || pts > (old.score || 0)) {
+      await fetch(FB_URL + '/leaderboard/' + safeKey + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user: user, car: carName, score: pts, km: km })
+      });
+    }
+    fetchOnlineTop();
+  } catch (e) {}
+}
+async function fetchOnlineTop() {
+  try {
+    const res = await fetch(FB_URL + '/leaderboard.json');
+    const data = await res.json();
+    if (data) {
+      topRecords = Object.values(data).sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 5);
+      localStorage.setItem('wd_records', JSON.stringify(topRecords));
+      renderLeaderboard();
+    }
+  } catch (e) {}
+}
+function renderLeaderboard() {
+  const rb = document.getElementById('recordsBox');
+  if (!rb) return;
+  if (topRecords.length === 0) {
+    rb.innerHTML = '<div style="font-size:12px;color:#94a3b8;">🌍 Мировой Топ-5: пока нет заездов (стань первым!)</div>';
+  } else {
+    rb.innerHTML = '<div style="font-size:12px;font-weight:700;color:#fbbf24;margin-bottom:4px;">🌍 МИРОВОЙ ТОП-5 ИГРОКОВ</div>' +
+      topRecords.map((r, idx) => '<div class="rec-row ' + (r.user === activeUser ? 'me' : '') + '"><span>#' + (idx + 1) + ' ' + r.user + ' (' + r.car + ')</span><span>' + r.score + ' оч.</span></div>').join('');
+  }
+}
 function loadUserData(nick) {
   const u = usersDB[nick];
   coins = u.coins || 0; totalXp = u.totalXp || 0; unlocked = u.unlocked || ['bmw'];
@@ -189,7 +221,7 @@ function submitAuth() {
   }
   activeUser = nick; localStorage.setItem('wd_active_user', activeUser);
   err.textContent = ''; document.getElementById('authModal').classList.remove('active');
-  loadUserData(activeUser); resetGame();
+  loadUserData(activeUser); resetGame(); fetchOnlineTop();
 }
 function logoutUser() {
   activeUser = ''; localStorage.removeItem('wd_active_user');
@@ -257,7 +289,6 @@ function saveProgress() {
     usersDB[activeUser].questIdx = questIdx; usersDB[activeUser].tuning = tuning;
     localStorage.setItem('wd_users_db', JSON.stringify(usersDB));
   }
-  localStorage.setItem('wd_records', JSON.stringify(topRecords));
   document.getElementById('coinsDisplay').textContent = coins;
   document.getElementById('rankTag').textContent = (activeUser || 'Гость') + ' • ' + getRankName();
   const q = QUESTS[questIdx % QUESTS.length];
@@ -297,10 +328,7 @@ function triggerCrash(reason) {
   if (crashed) return;
   crashed = true; crashAnim = 1; pendingCoins = 0;
   if (score > 100 && activeUser) {
-    topRecords.push({ user: activeUser, car: getCar().name, score: score, km: runKm.toFixed(2) });
-    topRecords.sort((a, b) => b.score - a.score);
-    topRecords = topRecords.slice(0, 5);
-    saveProgress();
+    pushOnlineScore(activeUser, getCar().name, score, runKm.toFixed(2));
   }
   if (navigator.vibrate) navigator.vibrate([120, 50, 180]);
   if (engineGain && skidGain) { engineGain.gain.value = 0.0001; skidGain.gain.value = 0.0001; }
@@ -603,8 +631,7 @@ function openGarage() {
     '<div class="tune-row"><span>🪽 Карбоновый спойлер</span><button class="car-btn buy" onclick="toggleCustomSpoiler()">' + spText + '</button></div>' +
     '<div class="tune-row"><span>💨 Цвет дыма: ' + (tuning.smokeName || 'Белый') + '</span><button class="car-btn select" onclick="cycleSmoke()">СМЕНИТЬ</button></div>' +
     '<div class="tune-row"><span>🕶️ Тонировка (' + tuning.tint + '/2)</span><button class="car-btn buy" onclick="buyTint()">' + tintCost + '</button></div>';
-  const rb = document.getElementById('recordsBox');
-  rb.innerHTML = '<div style="font-size:12px;font-weight:700;color:#fbbf24;margin-bottom:4px;">🏆 ТОП-5 ГОНЩИКОВ</div>' + topRecords.map((r, idx) => '<div class="rec-row ' + (r.user === activeUser ? 'me' : '') + '"><span>#' + (idx + 1) + ' ' + r.user + ' (' + r.car + ')</span><span>' + r.score + ' оч.</span></div>').join('');
+  renderLeaderboard(); fetchOnlineTop();
   const list = document.getElementById('carList'); list.innerHTML = '';
   CARS.forEach(c => {
     const isOwned = unlocked.includes(c.id), isSelected = currentCarId === c.id;
@@ -626,7 +653,7 @@ function buyCar(id, price) {
   if (coins >= price) { coins -= price; unlocked.push(id); currentCarId = id; saveProgress(); openGarage(); resetGame(); }
   else alert('Не хватает монет! Нужно ' + price + ' 🪙, у тебя ' + coins + ' 🪙.');
 }
-if (activeUser && usersDB[activeUser]) { loadUserData(activeUser); resetGame(); }
+if (activeUser && usersDB[activeUser]) { loadUserData(activeUser); resetGame(); fetchOnlineTop(); }
 else { document.getElementById('authModal').classList.add('active'); resetGame(); }
 loop();
 </script>
